@@ -4,7 +4,7 @@ const Booking = require('../models/Booking');
 const fs = require('fs');
 const path = require('path');
 
-const ADMIN_EMAIL = 'admin@stayku.com';
+const ADMIN_USERNAME = 'admin';
 const ADMIN_PASSWORD = 'admin123';
 
 function formatCurrency(n) {
@@ -12,19 +12,19 @@ function formatCurrency(n) {
 }
 
 exports.loginPage = (req, res) => {
-  res.render('admin/login', { title: 'Login Admin - StayKu', error: null, email: '' });
+  res.render('admin/login', { title: 'Login Admin - StayKu', error: null, username: '' });
 };
 
 exports.loginSubmit = (req, res) => {
-  const { email, password } = req.body;
-  if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
-    req.session.admin = { email: ADMIN_EMAIL, name: 'Administrator' };
+  const { username, password } = req.body;
+  if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+    req.session.admin = { username: ADMIN_USERNAME, name: 'Administrator' };
     return res.redirect('/admin/dashboard');
   }
   return res.status(401).render('admin/login', {
     title: 'Login Admin - StayKu',
-    error: 'Email atau password salah.',
-    email: email || '',
+    error: 'Username atau password salah.',
+    username: username || '',
   });
 };
 

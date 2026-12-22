@@ -13,7 +13,7 @@ Aplikasi web booking penginapan full-stack (Node.js + Express + EJS + PostgreSQL
 - Cek status booking dengan nomor booking + nomor WhatsApp
 
 **Admin**
-- Login session (`/admin/login`) — default: `admin@stayku.com` / `admin123`
+- Login session (`/admin/login`) — default: username `admin` / password `admin123`
 - Dashboard (total booking, menunggu verifikasi, dikonfirmasi, total pendapatan)
 - Daftar booking + filter status + pencarian
 - Detail booking + lihat bukti bayar + tombol Konfirmasi / Tolak
@@ -96,7 +96,7 @@ Buka: http://localhost:3000
 ## Akun Admin
 
 - URL: http://localhost:3000/admin/login
-- Email: `admin@stayku.com`
+- Username: `admin`
 - Password: `admin123`
 
 ## Catatan
