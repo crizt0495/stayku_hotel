@@ -1,6 +1,8 @@
 const path = require('path');
 const express = require('express');
 const session = require('express-session');
+const SequelizeStore = require('connect-session-sequelize')(session.Store);
+const { sequelize } = require('./config/db');
 
 const publicRoutes = require('./routes/public');
 const adminRoutes = require('./routes/admin');
@@ -24,12 +26,34 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Uploaded files (local: public/uploads, Vercel: /tmp/uploads)
 app.use('/uploads', express.static(baseUploadDir));
 
-// Session
+// Session (Postgres-backed so login persists across serverless invocations)
+const sessionStore = new SequelizeStore({
+  db: sequelize,
+  expiration: 1000 * 60 * 60 * 8,
+  checkExpirationInterval: 1000 * 60 * 15,
+});
+
+let sessionStoreReady = null;
+function ensureSessionStore() {
+  if (!sessionStoreReady) {
+    sessionStoreReady = sessionStore.sync().catch((err) => {
+      sessionStoreReady = null;
+      throw err;
+    });
+  }
+  return sessionStoreReady;
+}
+
+app.use((req, res, next) => {
+  ensureSessionStore().then(() => next()).catch(next);
+});
+
 app.use(
   session({
     secret: process.env.SESSION_SECRET || 'stayku-secret',
     resave: false,
     saveUninitialized: false,
+    store: sessionStore,
     cookie: {
       maxAge: 1000 * 60 * 60 * 8, // 8 jam
       sameSite: 'lax',
