@@ -1,16 +1,42 @@
-const { Op } = require('sequelize');
+const { Op, UniqueConstraintError } = require('sequelize');
 const Penginapan = require('../models/Penginapan');
 const Booking = require('../models/Booking');
+const { saveFile, deleteFile } = require('../config/fileStorage');
+
+const PAYMENT_WINDOW_MS = 24 * 60 * 60 * 1000; // 1 x 24 jam
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+function normalizeWa(wa) {
+  let digits = String(wa || '').replace(/[^0-9]/g, '');
+  if (digits.startsWith('62')) digits = '0' + digits.slice(2);
+  else if (digits.startsWith('8')) digits = '0' + digits;
+  return digits;
+}
+
+function getDeadline(createdAt) {
+  return new Date(new Date(createdAt).getTime() + PAYMENT_WINDOW_MS);
+}
+
+function isPaymentExpired(createdAt) {
+  return Date.now() > getDeadline(createdAt).getTime();
+}
+
 function parseDate(value) {
-  // value expected YYYY-MM-DD
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return d;
+  // value expected YYYY-MM-DD (strict kalender, tidak di-rollover JS)
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (
+    date.getUTCFullYear() !== y ||
+    date.getUTCMonth() !== m - 1 ||
+    date.getUTCDate() !== d
+  ) {
+    return null;
+  }
+  return new Date(y, m - 1, d);
 }
 
 function startOfDay(date) {
@@ -44,6 +70,19 @@ async function generateNomorBooking() {
     if (!Number.isNaN(lastSeq)) seq = lastSeq + 1;
   }
   return `${prefix}${String(seq).padStart(3, '0')}`;
+}
+
+async function createBookingWithNomor(payload) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const nomor_booking = await generateNomorBooking();
+    try {
+      return await Booking.create({ ...payload, nomor_booking });
+    } catch (err) {
+      if (err instanceof UniqueConstraintError && attempt < 4) continue;
+      throw err;
+    }
+  }
+  throw new Error('Gagal membuat nomor booking unik. Silakan coba lagi.');
 }
 
 exports.detail = async (req, res, next) => {
@@ -154,10 +193,8 @@ exports.bookingSubmit = async (req, res, next) => {
     }
 
     const total_harga = penginapan.harga_per_malam * jumlahMalam * jk;
-    const nomor_booking = await generateNomorBooking();
 
-    const booking = await Booking.create({
-      nomor_booking,
+    const booking = await createBookingWithNomor({
       penginapan_id: penginapan.id,
       nama_penginapan: penginapan.nama,
       harga_per_malam: penginapan.harga_per_malam,
@@ -190,11 +227,12 @@ exports.pembayaranPage = async (req, res, next) => {
       return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
     }
     const b = booking.toJSON();
-    const deadline = new Date(new Date(b.createdAt).getTime() + 24 * 60 * 60 * 1000);
+    const deadline = getDeadline(b.createdAt);
     res.render('pembayaran', {
       title: 'Pembayaran - ' + b.nomor_booking,
       booking: b,
       deadline,
+      expired: isPaymentExpired(b.createdAt),
       error: null,
       success: req.query.uploaded === '1',
     });
@@ -209,19 +247,30 @@ exports.uploadBukti = async (req, res, next) => {
     if (!booking) {
       return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
     }
-    if (!req.file) {
+    const renderError = (message, status = 400) => {
       const b = booking.toJSON();
-      const deadline = new Date(new Date(b.createdAt).getTime() + 24 * 60 * 60 * 1000);
-      return res.status(400).render('pembayaran', {
+      return res.status(status).render('pembayaran', {
         title: 'Pembayaran - ' + b.nomor_booking,
         booking: b,
-        deadline,
-        error: 'Silakan pilih file bukti bayar (JPG, PNG, atau PDF, maks 5MB).',
+        deadline: getDeadline(b.createdAt),
+        expired: isPaymentExpired(b.createdAt),
+        error: message,
         success: false,
       });
+    };
+
+    if (!req.file) {
+      return renderError('Silakan pilih file bukti bayar (JPG, PNG, atau PDF, maks 5MB).');
+    }
+    if (isPaymentExpired(booking.createdAt)) {
+      return renderError('Batas waktu pembayaran 1 x 24 jam sudah habis. Silakan hubungi pihak penginapan.', 400);
     }
 
-    booking.bukti_bayar = '/uploads/bukti/' + req.file.filename;
+    // Hapus bukti lama jika ada
+    if (booking.bukti_bayar) {
+      await deleteFile(booking.bukti_bayar);
+    }
+    booking.bukti_bayar = await saveFile(req.file, 'bukti');
     booking.status = 'menunggu_verifikasi';
     await booking.save();
 
@@ -255,7 +304,9 @@ exports.cekBookingSubmit = async (req, res, next) => {
       });
     }
 
-    const booking = await Booking.findOne({ where: { nomor_booking, wa }, raw: true });
+    const byNumber = await Booking.findOne({ where: { nomor_booking }, raw: true });
+    const booking =
+      byNumber && normalizeWa(byNumber.wa) === normalizeWa(wa) ? byNumber : null;
     if (!booking) {
       return res.status(404).render('cek-booking', {
         title: 'Cek Status Booking - StayKu',

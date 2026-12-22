@@ -2,6 +2,7 @@ const app = require('../app');
 const { connectDB } = require('../config/db');
 require('../models/Penginapan');
 require('../models/Booking');
+require('../models/Upload');
 
 let ready;
 

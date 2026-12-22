@@ -70,13 +70,23 @@
             </div>
           </div>
 
-          <div class="mt-5 flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mt-0.5 text-amber-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <div class="text-sm">
-              <p class="font-semibold">Batas waktu pembayaran: 1 x 24 jam</p>
-              <p class="mt-0.5">Harap selesaikan pembayaran sebelum <span class="font-medium"><%= new Date(deadline).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) %> WIB</span>.</p>
+          <% if (expired) { %>
+            <div class="mt-5 flex items-start gap-3 bg-red-50 border border-red-200 text-red-800 rounded-xl p-4">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mt-0.5 text-red-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <div class="text-sm">
+                <p class="font-semibold">Batas waktu pembayaran telah berakhir</p>
+                <p class="mt-0.5">Batas waktu 1 x 24 jam berakhir pada <span class="font-medium"><%= new Date(deadline).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) %> WIB</span>. Silakan hubungi pihak penginapan.</p>
+              </div>
             </div>
-          </div>
+          <% } else { %>
+            <div class="mt-5 flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mt-0.5 text-amber-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <div class="text-sm">
+                <p class="font-semibold">Batas waktu pembayaran: 1 x 24 jam</p>
+                <p class="mt-0.5">Harap selesaikan pembayaran sebelum <span class="font-medium"><%= new Date(deadline).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) %> WIB</span>.</p>
+              </div>
+            </div>
+          <% } %>
         </div>
 
         <!-- Upload bukti -->
@@ -101,6 +111,11 @@
             </div>
           <% } %>
 
+          <% if (expired && !booking.bukti_bayar) { %>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              Upload bukti bayar sudah ditutup karena batas waktu 1 x 24 jam telah berakhir.
+            </div>
+          <% } else { %>
           <form action="/pembayaran/<%= booking.nomor_booking %>/upload" method="POST" enctype="multipart/form-data" class="space-y-4">
             <div>
               <label for="bukti_bayar" class="block text-sm font-medium text-slate-700 mb-1.5">File Bukti Bayar <span class="text-red-500">*</span></label>
@@ -112,6 +127,7 @@
               Upload Bukti Bayar
             </button>
           </form>
+          <% } %>
         </div>
       </div>
 

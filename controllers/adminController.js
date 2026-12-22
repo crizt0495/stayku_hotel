@@ -1,11 +1,10 @@
 const { Op, fn, col } = require('sequelize');
 const Penginapan = require('../models/Penginapan');
 const Booking = require('../models/Booking');
-const fs = require('fs');
-const path = require('path');
+const { saveFile, deleteFile } = require('../config/fileStorage');
 
-const ADMIN_USERNAME = 'admin';
-const ADMIN_PASSWORD = 'admin';
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
 
 function formatCurrency(n) {
   return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
@@ -30,6 +29,12 @@ exports.loginSubmit = (req, res) => {
 
 exports.logout = (req, res) => {
   req.session.destroy(() => {
+    res.clearCookie('connect.sid', {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+    });
     res.redirect(303, '/admin/login');
   });
 };
@@ -192,10 +197,6 @@ exports.penginapanCreate = async (req, res, next) => {
     if (!req.file) errors.push('Foto penginapan wajib diupload.');
 
     if (errors.length > 0) {
-      if (req.file) {
-        const p = path.join(__dirname, '..', 'public', 'uploads', 'penginapan', req.file.filename);
-        if (fs.existsSync(p)) fs.unlinkSync(p);
-      }
       return res.status(400).render('admin/penginapan-form', {
         title: 'Tambah Penginapan - Admin StayKu',
         item: null,
@@ -204,11 +205,18 @@ exports.penginapanCreate = async (req, res, next) => {
       });
     }
 
+    let fotoUrl = '';
+    try {
+      fotoUrl = await saveFile(req.file, 'penginapan');
+    } catch (uploadErr) {
+      return next(uploadErr);
+    }
+
     await Penginapan.create({
       nama: nama.trim(),
       lokasi: lokasi.trim(),
       harga_per_malam: harga,
-      foto: '/uploads/penginapan/' + req.file.filename,
+      foto: fotoUrl,
       fasilitas: parseFasilitas(fasilitas),
       deskripsi: (deskripsi || '').trim(),
     });
@@ -236,10 +244,6 @@ exports.penginapanUpdate = async (req, res, next) => {
     }
 
     if (errors.length > 0) {
-      if (req.file) {
-        const p = path.join(__dirname, '..', 'public', 'uploads', 'penginapan', req.file.filename);
-        if (fs.existsSync(p)) fs.unlinkSync(p);
-      }
       return res.status(400).render('admin/penginapan-form', {
         title: 'Edit Penginapan - Admin StayKu',
         item: { ...item.toJSON(), ...form },
@@ -248,15 +252,15 @@ exports.penginapanUpdate = async (req, res, next) => {
       });
     }
 
-    // If new photo uploaded, replace old one
+    // Jika foto baru diupload, simpan & hapus foto lama
     if (req.file) {
-      if (item.foto && item.foto.startsWith('/uploads/penginapan/')) {
-        const oldPath = path.join(__dirname, '..', 'public', item.foto);
-        if (fs.existsSync(oldPath)) {
-          try { fs.unlinkSync(oldPath); } catch (e) { /* ignore */ }
-        }
+      const oldFoto = item.foto;
+      try {
+        item.foto = await saveFile(req.file, 'penginapan');
+      } catch (uploadErr) {
+        return next(uploadErr);
       }
-      item.foto = '/uploads/penginapan/' + req.file.filename;
+      if (oldFoto) await deleteFile(oldFoto);
     }
 
     item.nama = nama.trim();
@@ -282,13 +286,8 @@ exports.penginapanDelete = async (req, res, next) => {
       return res.redirect(303, '/admin/penginapan?msg=' + encodeURIComponent('Tidak bisa dihapus: penginapan ini masih memiliki data booking.'));
     }
 
-    if (item.foto && item.foto.startsWith('/uploads/penginapan/')) {
-      const oldPath = path.join(__dirname, '..', 'public', item.foto);
-      if (fs.existsSync(oldPath)) {
-        try { fs.unlinkSync(oldPath); } catch (e) { /* ignore */ }
-      }
-    }
     await item.destroy();
+    if (item.foto) await deleteFile(item.foto);
     res.redirect(303, '/admin/penginapan?msg=' + encodeURIComponent('Penginapan berhasil dihapus.'));
   } catch (err) {
     next(err);

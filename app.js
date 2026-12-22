@@ -6,12 +6,27 @@ const { sequelize } = require('./config/db');
 
 const publicRoutes = require('./routes/public');
 const adminRoutes = require('./routes/admin');
-const { baseUploadDir } = require('./config/uploadPath');
+const uploadRoutes = require('./routes/uploads');
 
 const app = express();
 
 // Needed on Vercel/proxy so secure cookies & req.protocol work correctly
 app.set('trust proxy', 1);
+
+// Basic security headers
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  });
+  next();
+});
+app.use('/admin', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 // View engine
 app.set('view engine', 'ejs');
@@ -23,8 +38,8 @@ app.use(express.json());
 
 // Static files
 app.use(express.static(path.join(__dirname, 'public')));
-// Uploaded files (local: public/uploads, Vercel: /tmp/uploads)
-app.use('/uploads', express.static(baseUploadDir));
+// Uploaded files (disimpan di PostgreSQL, fallback disk lokal)
+app.use('/uploads', uploadRoutes);
 
 // Session (Postgres-backed so login persists across serverless invocations)
 const sessionStore = new SequelizeStore({

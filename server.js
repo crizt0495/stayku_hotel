@@ -4,6 +4,7 @@ const { connectDB } = require('./config/db');
 // Ensure models are loaded so associations/sync includes them
 require('./models/Penginapan');
 require('./models/Booking');
+require('./models/Upload');
 
 const PORT = process.env.PORT || 3000;
 

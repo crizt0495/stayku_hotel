@@ -1,21 +1,5 @@
 const path = require('path');
 const multer = require('multer');
-const { getUploadDir } = require('../config/uploadPath');
-
-function makeStorage(subdir) {
-  const dest = getUploadDir(subdir);
-  return multer.diskStorage({
-    destination: (req, file, cb) => cb(null, dest),
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname).toLowerCase();
-      const base = path
-        .basename(file.originalname, ext)
-        .replace(/[^a-zA-Z0-9-_]/g, '')
-        .slice(0, 40) || 'file';
-      cb(null, `${Date.now()}-${base}${ext}`);
-    },
-  });
-}
 
 function fileFilter(allowedExts, allowedMimes) {
   return (req, file, cb) => {
@@ -27,8 +11,10 @@ function fileFilter(allowedExts, allowedMimes) {
   };
 }
 
+// Buffer in memory, lalu disimpan ke PostgreSQL oleh config/fileStorage.js
+// agar upload tetap tersedia di environment serverless (Vercel).
 const uploadBukti = multer({
-  storage: makeStorage('bukti'),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
   fileFilter: fileFilter(['.jpg', '.jpeg', '.png', '.pdf'], [
     'image/jpeg',
@@ -38,7 +24,7 @@ const uploadBukti = multer({
 });
 
 const uploadFotoPenginapan = multer({
-  storage: makeStorage('penginapan'),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: fileFilter(['.jpg', '.jpeg', '.png', '.webp'], [
     'image/jpeg',
