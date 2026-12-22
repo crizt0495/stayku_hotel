@@ -4,8 +4,12 @@ const session = require('express-session');
 
 const publicRoutes = require('./routes/public');
 const adminRoutes = require('./routes/admin');
+const { baseUploadDir } = require('./config/uploadPath');
 
 const app = express();
+
+// Needed on Vercel/proxy so secure cookies & req.protocol work correctly
+app.set('trust proxy', 1);
 
 // View engine
 app.set('view engine', 'ejs');
@@ -17,6 +21,8 @@ app.use(express.json());
 
 // Static files
 app.use(express.static(path.join(__dirname, 'public')));
+// Uploaded files (local: public/uploads, Vercel: /tmp/uploads)
+app.use('/uploads', express.static(baseUploadDir));
 
 // Session
 app.use(
@@ -24,7 +30,11 @@ app.use(
     secret: process.env.SESSION_SECRET || 'stayku-secret',
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 1000 * 60 * 60 * 8 }, // 8 jam
+    cookie: {
+      maxAge: 1000 * 60 * 60 * 8, // 8 jam
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+    },
   })
 );
 

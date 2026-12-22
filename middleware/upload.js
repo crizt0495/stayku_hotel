@@ -1,16 +1,9 @@
 const path = require('path');
-const fs = require('fs');
 const multer = require('multer');
-
-function ensureDir(dir) {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-}
+const { getUploadDir } = require('../config/uploadPath');
 
 function makeStorage(subdir) {
-  const dest = path.join(__dirname, '..', 'public', 'uploads', subdir);
-  ensureDir(dest);
+  const dest = getUploadDir(subdir);
   return multer.diskStorage({
     destination: (req, file, cb) => cb(null, dest),
     filename: (req, file, cb) => {
