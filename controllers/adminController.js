@@ -110,7 +110,7 @@ exports.bookingForm = async (req, res, next) => {
       item: null,
       penginapanList,
       errors: [],
-      form: { status: 'menunggu_verifikasi', tipe_kamar: 'Deluxe', jumlah_tamu: 1, jumlah_kamar: 1 },
+      form: { status: 'menunggu_verifikasi', tipe_kamar: 'Deluxe', jumlah_tamu: 1, jumlah_kamar: 1, jenis_pembayaran: 'lunas', jumlah_dp: 0 },
       formatCurrency,
     });
   } catch (err) {
@@ -160,6 +160,9 @@ exports.bookingCreate = async (req, res, next) => {
       jumlah_kamar: data.jumlah_kamar,
       tipe_kamar: data.tipe_kamar,
       total_harga: data.total_harga,
+      jenis_pembayaran: data.jenis_pembayaran,
+      jumlah_dp: data.jumlah_dp,
+      sisa_bayar: data.sisa_bayar,
       catatan: data.catatan,
       status: data.status,
       bukti_bayar: buktiUrl,
@@ -256,6 +259,9 @@ exports.bookingEdit = async (req, res, next) => {
     booking.jumlah_kamar = data.jumlah_kamar;
     booking.tipe_kamar = data.tipe_kamar;
     booking.total_harga = data.total_harga;
+    booking.jenis_pembayaran = data.jenis_pembayaran;
+    booking.jumlah_dp = data.jumlah_dp;
+    booking.sisa_bayar = data.sisa_bayar;
     booking.catatan = data.catatan;
     booking.status = data.status;
     await booking.save();

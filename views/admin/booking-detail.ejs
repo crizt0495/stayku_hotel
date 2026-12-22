@@ -162,9 +162,27 @@
                 <span class="text-slate-800"><%= nights %> malam</span>
               </div>
             </div>
-            <div class="mt-4 pt-4 border-t border-slate-200 flex justify-between items-end gap-4">
-              <span class="font-semibold text-slate-800">Total</span>
-              <span class="font-extrabold text-navy-900 text-xl"><%= formatCurrency(booking.total_harga) %></span>
+            <div class="mt-4 pt-4 border-t border-slate-200 space-y-2 text-sm">
+              <div class="flex justify-between items-end gap-4">
+                <span class="font-semibold text-slate-800">Total</span>
+                <span class="font-extrabold text-navy-900 text-xl"><%= formatCurrency(booking.total_harga) %></span>
+              </div>
+              <div class="flex justify-between gap-4">
+                <span class="text-slate-500">Jenis Pembayaran</span>
+                <% if (booking.jenis_pembayaran === 'dp') { %>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">DP (Uang Muka)</span>
+                <% } else { %>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-200">Lunas</span>
+                <% } %>
+              </div>
+              <div class="flex justify-between gap-4">
+                <span class="text-slate-500">Nominal Dibayar</span>
+                <span class="font-medium text-slate-800"><%= formatCurrency(booking.jumlah_dp || 0) %></span>
+              </div>
+              <div class="flex justify-between gap-4">
+                <span class="text-slate-500">Sisa Bayar</span>
+                <span class="font-semibold <%= (booking.sisa_bayar || 0) > 0 ? 'text-red-600' : 'text-green-700' %>"><%= formatCurrency(booking.sisa_bayar || 0) %></span>
+              </div>
             </div>
           </div>
 

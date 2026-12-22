@@ -30,6 +30,13 @@ const Booking = sequelize.define(
       allowNull: false,
     },
     total_harga: { type: DataTypes.INTEGER, allowNull: false },
+    jenis_pembayaran: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: 'lunas', // 'lunas' | 'dp'
+    },
+    jumlah_dp: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    sisa_bayar: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     bukti_bayar: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
     catatan: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
     status: {

@@ -45,6 +45,26 @@ const sequelizeProxy = new Proxy({}, {
 let synced = false;
 let syncPromise = null;
 
+async function ensureBookingPaymentColumns(db) {
+  // Migrasi aman untuk DB yang sudah ada (sync() tidak menambah kolom baru).
+  const qi = db.getQueryInterface();
+  const table = await qi.describeTable('bookings').catch(() => null);
+  if (!table) return; // tabel belum ada (fresh db) - sync() akan membuatnya
+
+  const q = (sql) => db.query(sql);
+  if (!table.jenis_pembayaran) {
+    await q(`ALTER TABLE "bookings" ADD COLUMN "jenis_pembayaran" VARCHAR(10) NOT NULL DEFAULT 'lunas';`);
+  }
+  if (!table.jumlah_dp) {
+    await q(`ALTER TABLE "bookings" ADD COLUMN "jumlah_dp" INTEGER NOT NULL DEFAULT 0;`);
+  }
+  if (!table.sisa_bayar) {
+    await q(`ALTER TABLE "bookings" ADD COLUMN "sisa_bayar" INTEGER NOT NULL DEFAULT 0;`);
+  }
+  // Normalisasi data lama: anggap sudah lunas
+  await q(`UPDATE "bookings" SET "jenis_pembayaran"='lunas', "jumlah_dp"="total_harga", "sisa_bayar"=0 WHERE "jumlah_dp"=0 AND "sisa_bayar"=0 AND "jenis_pembayaran"='lunas';`);
+}
+
 async function connectDB() {
   if (!hasDatabaseUrl()) {
     throw new Error('DATABASE_URL belum diatur di environment variable Vercel. Tambahkan di Project Settings > Environment Variables lalu redeploy.');
@@ -53,13 +73,16 @@ async function connectDB() {
   await db.authenticate();
   if (!synced) {
     if (!syncPromise) {
-      syncPromise = db.sync().then(() => {
-        synced = true;
-        console.log('Database tersinkronisasi');
-      }).catch((err) => {
-        syncPromise = null;
-        throw err;
-      });
+      syncPromise = db.sync()
+        .then(() => ensureBookingPaymentColumns(db))
+        .then(() => {
+          synced = true;
+          console.log('Database tersinkronisasi');
+        })
+        .catch((err) => {
+          syncPromise = null;
+          throw err;
+        });
     }
     await syncPromise;
   }

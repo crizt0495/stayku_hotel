@@ -3,6 +3,7 @@ const Booking = require('../models/Booking');
 
 const ALLOWED_TIPE = ['Standar', 'Deluxe', 'Family'];
 const ALLOWED_STATUS = ['menunggu_verifikasi', 'dikonfirmasi', 'ditolak'];
+const ALLOWED_JENIS_PEMBAYARAN = ['lunas', 'dp'];
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -70,8 +71,10 @@ function validateBookingInput(body, penginapan) {
   const tipe_kamar = (body.tipe_kamar || '').trim();
   const catatan = (body.catatan || '').trim();
   const status = (body.status || 'menunggu_verifikasi').trim();
+  const jenis_pembayaran = (body.jenis_pembayaran || 'lunas').trim();
   const jt = parseInt(body.jumlah_tamu, 10);
   const jk = parseInt(body.jumlah_kamar, 10);
+  const rawDp = body.jumlah_dp;
 
   if (!nama_tamu) errors.push('Nama pelanggan wajib diisi.');
   if (!wa) errors.push('Nomor WhatsApp wajib diisi.');
@@ -79,6 +82,7 @@ function validateBookingInput(body, penginapan) {
   if (email && !isValidEmail(email)) errors.push('Format email tidak valid.');
   if (!ALLOWED_TIPE.includes(tipe_kamar)) errors.push('Tipe kamar tidak valid.');
   if (!ALLOWED_STATUS.includes(status)) errors.push('Status booking tidak valid.');
+  if (!ALLOWED_JENIS_PEMBAYARAN.includes(jenis_pembayaran)) errors.push('Jenis pembayaran tidak valid.');
   if (!Number.isInteger(jt) || jt < 1) errors.push('Jumlah tamu minimal 1.');
   if (!Number.isInteger(jk) || jk < 1) errors.push('Jumlah kamar minimal 1.');
 
@@ -107,6 +111,21 @@ function validateBookingInput(body, penginapan) {
     total_harga = estimated;
   }
 
+  let jumlah_dp = 0;
+  if (jenis_pembayaran === 'lunas') {
+    jumlah_dp = total_harga;
+  } else {
+    const parsedDp = Number(rawDp);
+    if (rawDp === undefined || String(rawDp).trim() === '' || !Number.isFinite(parsedDp) || parsedDp < 0) {
+      errors.push('Nominal DP wajib diisi dan harus angka >= 0.');
+    } else if (parsedDp > total_harga) {
+      errors.push('Nominal DP tidak boleh melebihi total pembayaran.');
+    } else {
+      jumlah_dp = Math.round(parsedDp);
+    }
+  }
+  const sisa_bayar = Math.max(total_harga - jumlah_dp, 0);
+
   return {
     errors,
     form,
@@ -122,6 +141,9 @@ function validateBookingInput(body, penginapan) {
       catatan,
       status,
       total_harga,
+      jenis_pembayaran,
+      jumlah_dp,
+      sisa_bayar,
       estimated,
       jumlahMalam,
     },
@@ -131,6 +153,7 @@ function validateBookingInput(body, penginapan) {
 module.exports = {
   ALLOWED_TIPE,
   ALLOWED_STATUS,
+  ALLOWED_JENIS_PEMBAYARAN,
   parseDate,
   nightsBetween,
   generateNomorBooking,

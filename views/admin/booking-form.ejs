@@ -102,10 +102,39 @@
             </div>
             <div class="sm:col-span-2">
               <label class="block text-sm font-semibold text-slate-700 mb-1.5">Total Pembayaran (Rp)</label>
-              <input type="number" name="total_harga" min="0" value="<%= form.total_harga !== undefined && form.total_harga !== '' ? form.total_harga : '' %>"
+              <input type="number" id="total_harga" name="total_harga" min="0" value="<%= form.total_harga !== undefined && form.total_harga !== '' ? form.total_harga : '' %>"
                 class="w-full text-base sm:text-sm rounded-xl border border-slate-300 px-3.5 py-2.5 focus:ring-2 focus:ring-navy-500 focus:border-navy-500 outline-none"
                 placeholder="Kosongkan untuk hitung otomatis: harga_per_malam × malam × kamar">
               <p class="text-xs text-slate-500 mt-1">Jika dikosongkan, total dihitung otomatis dari harga penginapan × jumlah malam × jumlah kamar.</p>
+            </div>
+
+            <div class="sm:col-span-2 border-t border-slate-100 pt-4 mt-1">
+              <p class="text-sm font-semibold text-slate-700 mb-3">Pembayaran / DP</p>
+              <div class="flex flex-wrap gap-4 mb-4">
+                <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input type="radio" name="jenis_pembayaran" value="lunas" <%= (form.jenis_pembayaran || 'lunas') === 'lunas' ? 'checked' : '' %> class="text-navy-800 focus:ring-navy-500">
+                  <span class="font-medium">Lunas</span>
+                </label>
+                <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input type="radio" name="jenis_pembayaran" value="dp" <%= form.jenis_pembayaran === 'dp' ? 'checked' : '' %> class="text-navy-800 focus:ring-navy-500">
+                  <span class="font-medium">DP (Uang Muka)</span>
+                </label>
+              </div>
+              <div id="dpFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nominal DP (Rp) <span class="text-red-500">*</span></label>
+                  <input type="number" id="jumlah_dp" name="jumlah_dp" min="0" value="<%= form.jumlah_dp !== undefined && form.jumlah_dp !== '' ? form.jumlah_dp : 0 %>"
+                    class="w-full text-base sm:text-sm rounded-xl border border-slate-300 px-3.5 py-2.5 focus:ring-2 focus:ring-navy-500 focus:border-navy-500 outline-none"
+                    placeholder="Contoh: 500000">
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1.5">Sisa Bayar (Rp)</label>
+                  <input type="text" id="sisa_bayar_display" readonly value="<%= form.sisa_bayar !== undefined ? form.sisa_bayar : 0 %>"
+                    class="w-full text-base sm:text-sm rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-700 outline-none">
+                  <p class="text-xs text-slate-500 mt-1">Sisa = Total - DP (otomatis).</p>
+                </div>
+              </div>
+              <p id="dpHint" class="text-xs text-slate-500 mt-2">Pilih "DP" jika pelanggan baru membayar uang muka.</p>
             </div>
             <div class="sm:col-span-2">
               <label class="block text-sm font-semibold text-slate-700 mb-1.5">Catatan</label>
@@ -148,5 +177,26 @@
     </main>
   </div>
 </div>
+<script>
+  (function(){
+    const jenis = () => document.querySelector('input[name="jenis_pembayaran"]:checked')?.value || 'lunas';
+    const dpWrap = document.getElementById('dpFields');
+    const dpInput = document.getElementById('jumlah_dp');
+    const totalInput = document.getElementById('total_harga');
+    const sisaOut = document.getElementById('sisa_bayar_display');
+    function sync(){
+      const isDp = jenis() === 'dp';
+      dpWrap.style.display = isDp ? '' : 'none';
+      dpInput.disabled = !isDp;
+      if(!isDp){ sisaOut.value = 0; return; }
+      const total = Number(totalInput.value || 0);
+      const dp = Number(dpInput.value || 0);
+      sisaOut.value = Math.max(total - dp, 0);
+    }
+    document.querySelectorAll('input[name="jenis_pembayaran"]').forEach(r=>r.addEventListener('change', sync));
+    [dpInput,totalInput].forEach(el=>el.addEventListener('input', sync));
+    sync();
+  })();
+</script>
 </body>
 </html>
