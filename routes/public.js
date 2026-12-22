@@ -3,8 +3,10 @@ const router = express.Router();
 const publicController = require('../controllers/publicController');
 const { uploadBukti } = require('../middleware/upload');
 
-// Home & detail
-router.get('/', publicController.home);
+// Root redirects to admin login (landing page removed)
+router.get('/', (req, res) => res.redirect('/admin/login'));
+
+// Detail
 router.get('/penginapan/:id', publicController.detail);
 
 // Booking

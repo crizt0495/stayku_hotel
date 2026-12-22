@@ -46,24 +46,6 @@ async function generateNomorBooking() {
   return `${prefix}${String(seq).padStart(3, '0')}`;
 }
 
-exports.home = async (req, res, next) => {
-  try {
-    const q = (req.query.q || '').trim();
-    const where = q
-      ? {
-          [Op.or]: [
-            { nama: { [Op.iLike]: `%${q}%` } },
-            { lokasi: { [Op.iLike]: `%${q}%` } },
-          ],
-        }
-      : {};
-    const penginapan = await Penginapan.findAll({ where, order: [['createdAt', 'DESC']], raw: true });
-    res.render('home', { title: 'StayKu - Booking Penginapan', penginapan, q });
-  } catch (err) {
-    next(err);
-  }
-};
-
 exports.detail = async (req, res, next) => {
   try {
     const penginapan = await Penginapan.findByPk(req.params.id, { raw: true });
