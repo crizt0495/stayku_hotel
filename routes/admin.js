@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const adminController = require('../controllers/adminController');
 const { isAdmin, redirectIfLoggedIn } = require('../middleware/auth');
-const { uploadFotoPenginapan } = require('../middleware/upload');
+const { uploadBukti, uploadFotoPenginapan } = require('../middleware/upload');
 
 // Auth
 router.get('/login', redirectIfLoggedIn, adminController.loginPage);
@@ -14,10 +14,15 @@ router.get('/logout', isAdmin, adminController.logout);
 router.get('/', isAdmin, (req, res) => res.redirect('/admin/dashboard'));
 router.get('/dashboard', isAdmin, adminController.dashboard);
 
-// Booking management
+// Input data pelanggan / booking
+router.get('/booking/tambah', isAdmin, adminController.bookingForm);
+router.post('/booking/tambah', isAdmin, uploadBukti.single('bukti_bayar'), adminController.bookingCreate);
 router.get('/booking', isAdmin, adminController.bookingList);
 router.get('/booking/:id', isAdmin, adminController.bookingDetail);
+router.get('/booking/:id/edit', isAdmin, adminController.bookingEditForm);
+router.post('/booking/:id/edit', isAdmin, uploadBukti.single('bukti_bayar'), adminController.bookingEdit);
 router.post('/booking/:id/verifikasi', isAdmin, adminController.bookingVerifikasi);
+router.post('/booking/:id/hapus', isAdmin, adminController.bookingDelete);
 
 // CRUD Penginapan
 router.get('/penginapan', isAdmin, adminController.penginapanList);

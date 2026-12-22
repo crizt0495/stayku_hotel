@@ -4,9 +4,9 @@ const session = require('express-session');
 const SequelizeStore = require('connect-session-sequelize')(session.Store);
 const { sequelize } = require('./config/db');
 
-const publicRoutes = require('./routes/public');
 const adminRoutes = require('./routes/admin');
 const uploadRoutes = require('./routes/uploads');
+const { isAdmin } = require('./middleware/auth');
 
 const app = express();
 
@@ -38,8 +38,6 @@ app.use(express.json());
 
 // Static files
 app.use(express.static(path.join(__dirname, 'public')));
-// Uploaded files (disimpan di PostgreSQL, fallback disk lokal)
-app.use('/uploads', uploadRoutes);
 
 // Session (Postgres-backed so login persists across serverless invocations)
 const sessionStore = new SequelizeStore({
@@ -84,8 +82,11 @@ app.use((req, res, next) => {
   next();
 });
 
-// Routes
-app.use('/', publicRoutes);
+// Uploaded files (disimpan di PostgreSQL, hanya bisa diakses admin yang login)
+app.use('/uploads', isAdmin, uploadRoutes);
+
+// Routes (aplikasi khusus admin)
+app.get('/', (req, res) => res.redirect('/admin/login'));
 app.use('/admin', adminRoutes);
 
 // 404

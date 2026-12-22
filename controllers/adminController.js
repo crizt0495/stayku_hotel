@@ -1,7 +1,8 @@
-const { Op, fn, col } = require('sequelize');
+const { Op } = require('sequelize');
 const Penginapan = require('../models/Penginapan');
 const Booking = require('../models/Booking');
 const { saveFile, deleteFile } = require('../config/fileStorage');
+const { createBookingWithNomor, validateBookingInput } = require('../helpers/booking');
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
@@ -77,16 +78,94 @@ exports.bookingList = async (req, res, next) => {
       where[Op.or] = [
         { nomor_booking: { [Op.iLike]: `%${q}%` } },
         { nama_tamu: { [Op.iLike]: `%${q}%` } },
+        { wa: { [Op.iLike]: `%${q}%` } },
+        { nama_penginapan: { [Op.iLike]: `%${q}%` } },
       ];
     }
     const bookings = await Booking.findAll({ where, order: [['createdAt', 'DESC']], raw: true });
     res.render('admin/bookings', {
-      title: 'Daftar Booking - Admin StayKu',
+      title: 'Data Pelanggan - Admin StayKu',
       bookings,
       filterStatus: status,
       q,
+      message: req.query.msg || null,
       formatCurrency,
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ---- Input data pelanggan yang sudah booking ----
+
+async function loadPenginapanOptions() {
+  return Penginapan.findAll({ order: [['nama', 'ASC']], raw: true });
+}
+
+exports.bookingForm = async (req, res, next) => {
+  try {
+    const penginapanList = await loadPenginapanOptions();
+    res.render('admin/booking-form', {
+      title: 'Input Pelanggan - Admin StayKu',
+      item: null,
+      penginapanList,
+      errors: [],
+      form: { status: 'menunggu_verifikasi', tipe_kamar: 'Deluxe', jumlah_tamu: 1, jumlah_kamar: 1 },
+      formatCurrency,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.bookingCreate = async (req, res, next) => {
+  try {
+    const penginapanList = await loadPenginapanOptions();
+    const penginapanId = parseInt(req.body.penginapan_id, 10);
+    const penginapan = penginapanList.find((p) => p.id === penginapanId);
+    const { errors, form, data } = validateBookingInput(req.body, penginapan);
+
+    if (!penginapan) errors.unshift('Pilih penginapan yang valid.');
+
+    if (errors.length > 0) {
+      return res.status(400).render('admin/booking-form', {
+        title: 'Input Pelanggan - Admin StayKu',
+        item: null,
+        penginapanList,
+        errors,
+        form,
+        formatCurrency,
+      });
+    }
+
+    let buktiUrl = '';
+    if (req.file) {
+      try {
+        buktiUrl = await saveFile(req.file, 'bukti');
+      } catch (uploadErr) {
+        return next(uploadErr);
+      }
+    }
+
+    const booking = await createBookingWithNomor({
+      penginapan_id: penginapan.id,
+      nama_penginapan: penginapan.nama,
+      harga_per_malam: penginapan.harga_per_malam,
+      nama_tamu: data.nama_tamu,
+      wa: data.wa,
+      email: data.email,
+      check_in: data.check_in,
+      check_out: data.check_out,
+      jumlah_tamu: data.jumlah_tamu,
+      jumlah_kamar: data.jumlah_kamar,
+      tipe_kamar: data.tipe_kamar,
+      total_harga: data.total_harga,
+      catatan: data.catatan,
+      status: data.status,
+      bukti_bayar: buktiUrl,
+    });
+
+    res.redirect(303, '/admin/booking/' + booking.id + '?msg=' + encodeURIComponent('Data pelanggan berhasil disimpan.'));
   } catch (err) {
     next(err);
   }
@@ -101,7 +180,7 @@ exports.bookingDetail = async (req, res, next) => {
       return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
     }
     res.render('admin/booking-detail', {
-      title: 'Detail Booking ' + booking.nomor_booking,
+      title: 'Detail Pelanggan ' + booking.nomor_booking,
       booking: booking.toJSON(),
       formatCurrency,
       message: req.query.msg || null,
@@ -111,9 +190,85 @@ exports.bookingDetail = async (req, res, next) => {
   }
 };
 
+exports.bookingEditForm = async (req, res, next) => {
+  try {
+    const booking = await Booking.findByPk(req.params.id, { raw: true });
+    if (!booking) {
+      return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
+    }
+    const penginapanList = await loadPenginapanOptions();
+    res.render('admin/booking-form', {
+      title: 'Edit Pelanggan - Admin StayKu',
+      item: booking,
+      penginapanList,
+      errors: [],
+      form: booking,
+      formatCurrency,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.bookingEdit = async (req, res, next) => {
+  try {
+    const booking = await Booking.findByPk(req.params.id);
+    if (!booking) {
+      return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
+    }
+    const penginapanList = await loadPenginapanOptions();
+    const penginapanId = parseInt(req.body.penginapan_id, 10);
+    const penginapan = penginapanList.find((p) => p.id === penginapanId);
+    const { errors, form, data } = validateBookingInput(req.body, penginapan);
+
+    if (!penginapan) errors.unshift('Pilih penginapan yang valid.');
+
+    if (errors.length > 0) {
+      return res.status(400).render('admin/booking-form', {
+        title: 'Edit Pelanggan - Admin StayKu',
+        item: booking.toJSON(),
+        penginapanList,
+        errors,
+        form,
+        formatCurrency,
+      });
+    }
+
+    const oldBukti = booking.bukti_bayar;
+    if (req.file) {
+      try {
+        booking.bukti_bayar = await saveFile(req.file, 'bukti');
+      } catch (uploadErr) {
+        return next(uploadErr);
+      }
+      if (oldBukti) await deleteFile(oldBukti);
+    }
+
+    booking.penginapan_id = penginapan.id;
+    booking.nama_penginapan = penginapan.nama;
+    booking.harga_per_malam = penginapan.harga_per_malam;
+    booking.nama_tamu = data.nama_tamu;
+    booking.wa = data.wa;
+    booking.email = data.email;
+    booking.check_in = data.check_in;
+    booking.check_out = data.check_out;
+    booking.jumlah_tamu = data.jumlah_tamu;
+    booking.jumlah_kamar = data.jumlah_kamar;
+    booking.tipe_kamar = data.tipe_kamar;
+    booking.total_harga = data.total_harga;
+    booking.catatan = data.catatan;
+    booking.status = data.status;
+    await booking.save();
+
+    res.redirect(303, '/admin/booking/' + booking.id + '?msg=' + encodeURIComponent('Data pelanggan berhasil diperbarui.'));
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.bookingVerifikasi = async (req, res, next) => {
   try {
-    const { aksi } = req.body; // 'konfirmasi' or 'tolak'
+    const { aksi } = req.body; // 'konfirmasi' atau 'tolak'
     const booking = await Booking.findByPk(req.params.id);
     if (!booking) {
       return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
@@ -134,6 +289,21 @@ exports.bookingVerifikasi = async (req, res, next) => {
     await booking.save();
     const msg = aksi === 'konfirmasi' ? 'Booking berhasil dikonfirmasi.' : 'Booking ditolak.';
     res.redirect(303, '/admin/booking/' + booking.id + '?msg=' + encodeURIComponent(msg));
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.bookingDelete = async (req, res, next) => {
+  try {
+    const booking = await Booking.findByPk(req.params.id);
+    if (!booking) {
+      return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
+    }
+    const bukti = booking.bukti_bayar;
+    await booking.destroy();
+    if (bukti) await deleteFile(bukti);
+    res.redirect(303, '/admin/booking?msg=' + encodeURIComponent('Data pelanggan berhasil dihapus.'));
   } catch (err) {
     next(err);
   }
@@ -191,7 +361,7 @@ exports.penginapanCreate = async (req, res, next) => {
     if (!nama || !nama.trim()) errors.push('Nama penginapan wajib diisi.');
     if (!lokasi || !lokasi.trim()) errors.push('Lokasi wajib diisi.');
     const harga = Number(harga_per_malam);
-    if (harga_per_malam === undefined || harga_per_malam === '' || Number.isNaN(harga) || harga < 0) {
+    if (harga_per_malam === undefined || harga_per_malam === '' || !Number.isFinite(harga) || harga < 0) {
       errors.push('Harga per malam wajib diisi dan harus angka >= 0.');
     }
     if (!req.file) errors.push('Foto penginapan wajib diupload.');
@@ -215,7 +385,7 @@ exports.penginapanCreate = async (req, res, next) => {
     await Penginapan.create({
       nama: nama.trim(),
       lokasi: lokasi.trim(),
-      harga_per_malam: harga,
+      harga_per_malam: Math.round(harga),
       foto: fotoUrl,
       fasilitas: parseFasilitas(fasilitas),
       deskripsi: (deskripsi || '').trim(),
@@ -239,7 +409,7 @@ exports.penginapanUpdate = async (req, res, next) => {
     if (!nama || !nama.trim()) errors.push('Nama penginapan wajib diisi.');
     if (!lokasi || !lokasi.trim()) errors.push('Lokasi wajib diisi.');
     const harga = Number(harga_per_malam);
-    if (harga_per_malam === undefined || harga_per_malam === '' || Number.isNaN(harga) || harga < 0) {
+    if (harga_per_malam === undefined || harga_per_malam === '' || !Number.isFinite(harga) || harga < 0) {
       errors.push('Harga per malam wajib diisi dan harus angka >= 0.');
     }
 
@@ -252,7 +422,6 @@ exports.penginapanUpdate = async (req, res, next) => {
       });
     }
 
-    // Jika foto baru diupload, simpan & hapus foto lama
     if (req.file) {
       const oldFoto = item.foto;
       try {
@@ -265,7 +434,7 @@ exports.penginapanUpdate = async (req, res, next) => {
 
     item.nama = nama.trim();
     item.lokasi = lokasi.trim();
-    item.harga_per_malam = harga;
+    item.harga_per_malam = Math.round(harga);
     item.fasilitas = parseFasilitas(fasilitas);
     item.deskripsi = (deskripsi || '').trim();
     await item.save();
