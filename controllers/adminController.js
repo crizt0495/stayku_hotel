@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ADMIN_USERNAME = 'admin';
-const ADMIN_PASSWORD = 'admin123';
+const ADMIN_PASSWORD = 'admin';
 
 function formatCurrency(n) {
   return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
