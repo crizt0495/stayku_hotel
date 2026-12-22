@@ -19,7 +19,7 @@ exports.loginSubmit = (req, res) => {
   const { username, password } = req.body;
   if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
     req.session.admin = { username: ADMIN_USERNAME, name: 'Administrator' };
-    return res.redirect('/admin/dashboard');
+    return res.redirect(303, '/admin/dashboard');
   }
   return res.status(401).render('admin/login', {
     title: 'Login Admin - StayKu',
@@ -30,7 +30,7 @@ exports.loginSubmit = (req, res) => {
 
 exports.logout = (req, res) => {
   req.session.destroy(() => {
-    res.redirect('/admin/login');
+    res.redirect(303, '/admin/login');
   });
 };
 
@@ -128,7 +128,7 @@ exports.bookingVerifikasi = async (req, res, next) => {
 
     await booking.save();
     const msg = aksi === 'konfirmasi' ? 'Booking berhasil dikonfirmasi.' : 'Booking ditolak.';
-    res.redirect('/admin/booking/' + booking.id + '?msg=' + encodeURIComponent(msg));
+    res.redirect(303, '/admin/booking/' + booking.id + '?msg=' + encodeURIComponent(msg));
   } catch (err) {
     next(err);
   }
@@ -213,7 +213,7 @@ exports.penginapanCreate = async (req, res, next) => {
       deskripsi: (deskripsi || '').trim(),
     });
 
-    res.redirect('/admin/penginapan?msg=' + encodeURIComponent('Penginapan berhasil ditambahkan.'));
+    res.redirect(303, '/admin/penginapan?msg=' + encodeURIComponent('Penginapan berhasil ditambahkan.'));
   } catch (err) {
     next(err);
   }
@@ -266,7 +266,7 @@ exports.penginapanUpdate = async (req, res, next) => {
     item.deskripsi = (deskripsi || '').trim();
     await item.save();
 
-    res.redirect('/admin/penginapan?msg=' + encodeURIComponent('Penginapan berhasil diperbarui.'));
+    res.redirect(303, '/admin/penginapan?msg=' + encodeURIComponent('Penginapan berhasil diperbarui.'));
   } catch (err) {
     next(err);
   }
@@ -279,7 +279,7 @@ exports.penginapanDelete = async (req, res, next) => {
 
     const bookingCount = await Booking.count({ where: { penginapan_id: item.id } });
     if (bookingCount > 0) {
-      return res.redirect('/admin/penginapan?msg=' + encodeURIComponent('Tidak bisa dihapus: penginapan ini masih memiliki data booking.'));
+      return res.redirect(303, '/admin/penginapan?msg=' + encodeURIComponent('Tidak bisa dihapus: penginapan ini masih memiliki data booking.'));
     }
 
     if (item.foto && item.foto.startsWith('/uploads/penginapan/')) {
@@ -289,7 +289,7 @@ exports.penginapanDelete = async (req, res, next) => {
       }
     }
     await item.destroy();
-    res.redirect('/admin/penginapan?msg=' + encodeURIComponent('Penginapan berhasil dihapus.'));
+    res.redirect(303, '/admin/penginapan?msg=' + encodeURIComponent('Penginapan berhasil dihapus.'));
   } catch (err) {
     next(err);
   }

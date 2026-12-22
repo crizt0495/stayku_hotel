@@ -174,7 +174,7 @@ exports.bookingSubmit = async (req, res, next) => {
       status: 'menunggu_verifikasi',
     });
 
-    res.redirect('/pembayaran/' + booking.nomor_booking);
+    res.redirect(303, '/pembayaran/' + booking.nomor_booking);
   } catch (err) {
     next(err);
   }
@@ -225,7 +225,7 @@ exports.uploadBukti = async (req, res, next) => {
     booking.status = 'menunggu_verifikasi';
     await booking.save();
 
-    res.redirect('/pembayaran/' + booking.nomor_booking + '?uploaded=1');
+    res.redirect(303, '/pembayaran/' + booking.nomor_booking + '?uploaded=1');
   } catch (err) {
     next(err);
   }
