@@ -1,18 +1,23 @@
 const { Sequelize } = require('sequelize');
+const pg = require('pg');
 
 let sequelize;
 
 function getSequelize() {
   if (!sequelize) {
-    const databaseUrl = process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/postgres';
+    const databaseUrl = process.env.DATABASE_URL || 'postgres://postgres:postgres@127.0.0.1:5432/postgres';
     sequelize = new Sequelize(databaseUrl, {
       dialect: 'postgres',
+      dialectModule: pg,
       logging: false,
-      dialectOptions: {
-        ssl: process.env.DATABASE_URL
-          ? { require: true, rejectUnauthorized: false }
-          : false,
-      },
+      dialectOptions: process.env.DATABASE_URL
+        ? {
+            ssl: {
+              require: true,
+              rejectUnauthorized: false,
+            },
+          }
+        : {},
       pool: {
         max: 5,
         min: 0,
