@@ -1,0 +1,23 @@
+<div class="lg:hidden bg-navy-950 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+  <a href="/admin/dashboard" class="flex items-center gap-2">
+    <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/10 text-gold font-extrabold">S</span>
+    <span class="font-bold">Stay<span class="text-gold">Ku</span> <span class="text-slate-400 font-normal text-sm">Admin</span></span>
+  </a>
+  <button id="adminMenuBtn" class="p-2 rounded-lg hover:bg-white/10" aria-label="Menu">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+</div>
+<div id="adminMobileMenu" class="lg:hidden hidden bg-navy-900 text-slate-200 border-b border-white/10 px-4 py-3 space-y-1 text-sm">
+  <a href="/admin/dashboard" class="block px-3 py-2 rounded-lg hover:bg-white/10">Dashboard</a>
+  <a href="/admin/booking" class="block px-3 py-2 rounded-lg hover:bg-white/10">Daftar Booking</a>
+  <a href="/admin/penginapan" class="block px-3 py-2 rounded-lg hover:bg-white/10">Penginapan</a>
+  <a href="/" class="block px-3 py-2 rounded-lg hover:bg-white/10">Lihat Website</a>
+  <a href="/admin/logout" class="block px-3 py-2 rounded-lg hover:bg-white/10 text-red-300">Keluar</a>
+</div>
+<script>
+  (function(){
+    const b=document.getElementById('adminMenuBtn');
+    const m=document.getElementById('adminMobileMenu');
+    if(b&&m){ b.addEventListener('click', function(){ m.classList.toggle('hidden'); }); }
+  })();
+</script>

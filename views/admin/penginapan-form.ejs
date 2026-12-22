@@ -1,0 +1,72 @@
+<%- include('../partials/head') %>
+<div class="min-h-screen bg-slate-100 flex">
+  <%- include('_sidebar') %>
+  <div class="flex-1 min-w-0">
+    <%- include('_topbar') %>
+    <main class="p-4 sm:p-6 lg:p-8">
+      <div class="mb-6">
+        <a href="/admin/penginapan" class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-navy-800 mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 19l-7-7 7-7"/></svg>
+          Kembali ke daftar penginapan
+        </a>
+        <h1 class="text-2xl font-extrabold text-navy-900"><%= item ? 'Edit Penginapan' : 'Tambah Penginapan' %></h1>
+        <p class="text-slate-500 mt-1"><%= item ? 'Perbarui informasi penginapan.' : 'Isi data penginapan baru yang akan ditampilkan ke tamu.' %></p>
+      </div>
+
+      <% if (errors && errors.length > 0) { %>
+        <div class="mb-6 bg-red-50 border border-red-200 text-red-800 rounded-xl p-4">
+          <p class="font-semibold mb-1">Periksa kembali data Anda:</p>
+          <ul class="list-disc list-inside text-sm space-y-0.5">
+            <% errors.forEach(function(err) { %><li><%= err %></li><% }); %>
+          </ul>
+        </div>
+      <% } %>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 max-w-3xl">
+        <form action="<%= item ? '/admin/penginapan/' + item._id + '/edit' : '/admin/penginapan/tambah' %>" method="POST" enctype="multipart/form-data" class="space-y-5">
+          <div>
+            <label for="nama" class="block text-sm font-medium text-slate-700 mb-1.5">Nama Penginapan <span class="text-red-500">*</span></label>
+            <input type="text" id="nama" name="nama" required value="<%= form.nama || '' %>" placeholder="Contoh: Villa Harmoni Puncak" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-700/20 focus:border-navy-700">
+          </div>
+          <div>
+            <label for="lokasi" class="block text-sm font-medium text-slate-700 mb-1.5">Lokasi <span class="text-red-500">*</span></label>
+            <input type="text" id="lokasi" name="lokasi" required value="<%= form.lokasi || '' %>" placeholder="Contoh: Puncak, Bogor, Jawa Barat" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-700/20 focus:border-navy-700">
+          </div>
+          <div>
+            <label for="harga_per_malam" class="block text-sm font-medium text-slate-700 mb-1.5">Harga per Malam (Rp) <span class="text-red-500">*</span></label>
+            <input type="number" id="harga_per_malam" name="harga_per_malam" required min="0" step="1000" value="<%= form.harga_per_malam || '' %>" placeholder="Contoh: 500000" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-700/20 focus:border-navy-700">
+          </div>
+          <div>
+            <label for="fasilitas" class="block text-sm font-medium text-slate-700 mb-1.5">Fasilitas <span class="text-slate-400 font-normal">(pisahkan dengan koma)</span></label>
+            <input type="text" id="fasilitas" name="fasilitas" value="<%= Array.isArray(form.fasilitas) ? form.fasilitas.join(', ') : (form.fasilitas || '') %>" placeholder="WiFi, AC, Kolam Renang, Parkir, Sarapan" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-700/20 focus:border-navy-700">
+            <p class="text-xs text-slate-500 mt-1.5">Contoh: WiFi, AC, Kolam Renang, Parkir, Sarapan</p>
+          </div>
+          <div>
+            <label for="deskripsi" class="block text-sm font-medium text-slate-700 mb-1.5">Deskripsi</label>
+            <textarea id="deskripsi" name="deskripsi" rows="5" placeholder="Ceritakan tentang penginapan ini..." class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-700/20 focus:border-navy-700"><%= form.deskripsi || '' %></textarea>
+          </div>
+          <div>
+            <label for="foto" class="block text-sm font-medium text-slate-700 mb-1.5">Foto Penginapan <% if (!item) { %><span class="text-red-500">*</span><% } else { %><span class="text-slate-400 font-normal">(kosongkan jika tidak ingin ganti)</span><% } %></label>
+            <% if (item && item.foto) { %>
+              <div class="mb-3 flex items-center gap-4">
+                <img src="<%= item.foto %>" alt="Foto saat ini" class="w-28 h-20 object-cover rounded-lg border border-slate-200">
+                <p class="text-xs text-slate-500">Foto saat ini. Upload foto baru untuk menggantinya.</p>
+              </div>
+            <% } %>
+            <input type="file" id="foto" name="foto" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" <%= item ? '' : 'required' %> class="block w-full text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-navy-50 file:text-navy-800 hover:file:bg-navy-100 border border-slate-300 rounded-xl cursor-pointer bg-white">
+            <p class="text-xs text-slate-500 mt-2">Format: JPG, PNG, atau WebP. Maksimal 5MB.</p>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <button type="submit" class="inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-semibold px-6 py-3 rounded-xl transition">
+              <%= item ? 'Simpan Perubahan' : 'Tambah Penginapan' %>
+            </button>
+            <a href="/admin/penginapan" class="inline-flex items-center justify-center px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition">Batal</a>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

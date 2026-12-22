@@ -1,0 +1,119 @@
+<%- include('../partials/head') %>
+<div class="min-h-screen bg-slate-100 flex">
+  <%- include('_sidebar') %>
+  <div class="flex-1 min-w-0">
+    <%- include('_topbar') %>
+    <main class="p-4 sm:p-6 lg:p-8">
+      <div class="mb-6">
+        <h1 class="text-2xl font-extrabold text-navy-900">Dashboard</h1>
+        <p class="text-slate-500 mt-1">Ringkasan aktivitas booking StayKu.</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <p class="text-sm text-slate-500">Total Booking</p>
+              <p class="text-2xl font-extrabold text-navy-900 mt-1"><%= stats.totalBooking %></p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <p class="text-sm text-slate-500">Menunggu Verifikasi</p>
+              <p class="text-2xl font-extrabold text-amber-600 mt-1"><%= stats.menungguVerifikasi %></p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <p class="text-sm text-slate-500">Booking Dikonfirmasi</p>
+              <p class="text-2xl font-extrabold text-green-600 mt-1"><%= stats.dikonfirmasi %></p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-green-50 text-green-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <p class="text-sm text-slate-500">Total Pendapatan</p>
+              <p class="text-2xl font-extrabold text-navy-900 mt-1"><%= formatCurrency(stats.totalPendapatan) %></p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">Dari booking yang dikonfirmasi</p>
+        </div>
+      </div>
+
+      <!-- Recent bookings -->
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+          <div>
+            <h2 class="font-bold text-navy-900">Booking Terbaru</h2>
+            <p class="text-sm text-slate-500">5 booking terakhir yang masuk.</p>
+          </div>
+          <a href="/admin/booking" class="text-sm font-medium text-navy-700 hover:text-navy-900 underline underline-offset-2">Lihat semua</a>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-600">
+              <tr>
+                <th class="text-left px-5 py-3 font-semibold">No. Booking</th>
+                <th class="text-left px-5 py-3 font-semibold">Tamu</th>
+                <th class="text-left px-5 py-3 font-semibold">Penginapan</th>
+                <th class="text-left px-5 py-3 font-semibold">Total</th>
+                <th class="text-left px-5 py-3 font-semibold">Status</th>
+                <th class="text-left px-5 py-3 font-semibold">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <% if (recentBookings.length === 0) { %>
+                <tr>
+                  <td colspan="6" class="px-5 py-10 text-center text-slate-500">Belum ada booking.</td>
+                </tr>
+              <% } %>
+              <% recentBookings.forEach(function(b) { %>
+                <tr class="hover:bg-slate-50/60">
+                  <td class="px-5 py-3 font-mono text-xs text-slate-700 whitespace-nowrap"><%= b.nomor_booking %></td>
+                  <td class="px-5 py-3">
+                    <p class="font-medium text-slate-800"><%= b.nama_tamu %></p>
+                    <p class="text-xs text-slate-500"><%= b.wa %></p>
+                  </td>
+                  <td class="px-5 py-3 text-slate-700"><%= b.nama_penginapan %></td>
+                  <td class="px-5 py-3 text-slate-800 whitespace-nowrap"><%= formatCurrency(b.total_harga) %></td>
+                  <td class="px-5 py-3">
+                    <% if (b.status === 'dikonfirmasi') { %>
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">Dikonfirmasi</span>
+                    <% } else if (b.status === 'ditolak') { %>
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">Ditolak</span>
+                    <% } else { %>
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">Menunggu Verifikasi</span>
+                    <% } %>
+                  </td>
+                  <td class="px-5 py-3">
+                    <a href="/admin/booking/<%= b._id %>" class="text-navy-700 hover:text-navy-900 font-medium">Detail</a>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<%- include('../partials/head') %>
+<div class="min-h-screen bg-slate-100 flex">
+  <%- include('_sidebar') %>
+  <div class="flex-1 min-w-0">
+    <%- include('_topbar') %>
+    <main class="p-4 sm:p-6 lg:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+        <div>
+          <h1 class="text-2xl font-extrabold text-navy-900">Kelola Penginapan</h1>
+          <p class="text-slate-500 mt-1">Tambah, edit, atau hapus data penginapan.</p>
+        </div>
+        <a href="/admin/penginapan/tambah" class="inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-semibold px-5 py-3 rounded-xl transition text-sm self-start">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4v16m8-8H4"/></svg>
+          Tambah Penginapan
+        </a>
+      </div>
+
+      <% if (message) { %>
+        <div class="mb-6 bg-blue-50 border border-blue-200 text-blue-800 rounded-xl p-4 text-sm flex items-start gap-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mt-0.5 text-blue-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z"/></svg>
+          <span><%= message %></span>
+        </div>
+      <% } %>
+
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-600">
+              <tr>
+                <th class="text-left px-5 py-3 font-semibold">Penginapan</th>
+                <th class="text-left px-5 py-3 font-semibold">Lokasi</th>
+                <th class="text-left px-5 py-3 font-semibold">Harga/Malam</th>
+                <th class="text-left px-5 py-3 font-semibold">Fasilitas</th>
+                <th class="text-left px-5 py-3 font-semibold">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <% if (penginapan.length === 0) { %>
+                <tr>
+                  <td colspan="5" class="px-5 py-12 text-center text-slate-500">
+                    <p class="font-medium text-slate-700">Belum ada penginapan.</p>
+                    <p class="text-sm mt-1">Klik "Tambah Penginapan" untuk menambahkan data.</p>
+                  </td>
+                </tr>
+              <% } %>
+              <% penginapan.forEach(function(item) { %>
+                <tr class="hover:bg-slate-50/60 align-top">
+                  <td class="px-5 py-4">
+                    <div class="flex items-center gap-3">
+                      <div class="w-14 h-14 rounded-lg bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200">
+                        <% if (item.foto) { %>
+                          <img src="<%= item.foto %>" alt="<%= item.nama %>" class="w-full h-full object-cover">
+                        <% } else { %>
+                          <div class="w-full h-full bg-navy-900"></div>
+                        <% } %>
+                      </div>
+                      <div>
+                        <p class="font-semibold text-slate-800"><%= item.nama %></p>
+                        <p class="text-xs text-slate-400 mt-0.5">ID: <%= item._id %></p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-5 py-4 text-slate-700"><%= item.lokasi %></td>
+                  <td class="px-5 py-4 text-slate-800 font-medium whitespace-nowrap"><%= formatCurrency(item.harga_per_malam) %></td>
+                  <td class="px-5 py-4 text-slate-600">
+                    <% if (item.fasilitas && item.fasilitas.length > 0) { %>
+                      <span class="text-xs"><%= item.fasilitas.slice(0, 3).join(', ') %><%= item.fasilitas.length > 3 ? '...' : '' %></span>
+                    <% } else { %>
+                      <span class="text-xs text-slate-400">-</span>
+                    <% } %>
+                  </td>
+                  <td class="px-5 py-4">
+                    <div class="flex items-center gap-2">
+                      <a href="/admin/penginapan/<%= item._id %>/edit" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium transition">Edit</a>
+                      <form action="/admin/penginapan/<%= item._id %>/hapus" method="POST" onsubmit="return confirm('Hapus penginapan \"<%= item.nama.replace(/\"/g, '&quot;') %>\"? Tindakan ini tidak bisa dibatalkan.');" class="inline">
+                        <button type="submit" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium transition">Hapus</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

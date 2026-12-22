@@ -1,0 +1,8 @@
+node_modules/
+.env
+public/uploads/bukti/*
+!public/uploads/bukti/.gitkeep
+public/uploads/penginapan/*
+!public/uploads/penginapan/.gitkeep
+.DS_Store
+npm-debug.log*
