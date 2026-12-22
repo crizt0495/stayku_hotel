@@ -1,15 +1,25 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
 
-const penginapanSchema = new mongoose.Schema(
+const Penginapan = sequelize.define(
+  'Penginapan',
   {
-    nama: { type: String, required: true, trim: true },
-    lokasi: { type: String, required: true, trim: true },
-    harga_per_malam: { type: Number, required: true, min: 0 },
-    foto: { type: String, default: '' }, // path relatif dari /public, mis. /uploads/penginapan/xxx.jpg
-    fasilitas: { type: [String], default: [] },
-    deskripsi: { type: String, default: '' },
+    id: {
+      type: DataTypes.INTEGER,
+      autoIncrement: true,
+      primaryKey: true,
+    },
+    nama: { type: DataTypes.STRING, allowNull: false },
+    lokasi: { type: DataTypes.STRING, allowNull: false },
+    harga_per_malam: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    foto: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
+    fasilitas: { type: DataTypes.JSON, allowNull: false, defaultValue: [] },
+    deskripsi: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
   },
-  { timestamps: true }
+  {
+    tableName: 'penginapans',
+    timestamps: true,
+  }
 );
 
-module.exports = mongoose.model('Penginapan', penginapanSchema);
+module.exports = Penginapan;

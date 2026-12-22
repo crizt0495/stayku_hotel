@@ -1,12 +1,30 @@
-const mongoose = require('mongoose');
+const { Sequelize } = require('sequelize');
 
-async function connectDB() {
-  const uri = process.env.MONGO_URI;
-  if (!uri) {
-    throw new Error('MONGO_URI belum diatur di file .env');
-  }
-  await mongoose.connect(uri);
-  console.log('MongoDB terhubung');
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  // will be checked on connect
 }
 
-module.exports = connectDB;
+const sequelize = new Sequelize(databaseUrl || '', {
+  dialect: 'postgres',
+  logging: false,
+  dialectOptions: {
+    ssl: {
+      require: true,
+      rejectUnauthorized: false,
+    },
+  },
+});
+
+async function connectDB() {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL belum diatur di file .env');
+  }
+  await sequelize.authenticate();
+  console.log('PostgreSQL terhubung');
+  // Sync models (creates tables if not exist). For this project/simple deploy this is fine.
+  await sequelize.sync();
+  console.log('Database tersinkronisasi');
+}
+
+module.exports = { sequelize, connectDB };

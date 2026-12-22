@@ -1,37 +1,50 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
+const Penginapan = require('./Penginapan');
 
-const bookingSchema = new mongoose.Schema(
+const Booking = sequelize.define(
+  'Booking',
   {
-    nomor_booking: { type: String, required: true, unique: true, index: true },
-    penginapan: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Penginapan',
-      required: true,
+    id: {
+      type: DataTypes.INTEGER,
+      autoIncrement: true,
+      primaryKey: true,
     },
-    nama_penginapan: { type: String, required: true }, // snapshot nama saat booking
-    harga_per_malam: { type: Number, required: true }, // snapshot harga saat booking
-    nama_tamu: { type: String, required: true, trim: true },
-    wa: { type: String, required: true, trim: true },
-    email: { type: String, required: true, trim: true, lowercase: true },
-    check_in: { type: Date, required: true },
-    check_out: { type: Date, required: true },
-    jumlah_tamu: { type: Number, required: true, min: 1 },
-    jumlah_kamar: { type: Number, required: true, min: 1 },
+    nomor_booking: { type: DataTypes.STRING, allowNull: false, unique: true },
+    penginapan_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      references: { model: 'penginapans', key: 'id' },
+    },
+    nama_penginapan: { type: DataTypes.STRING, allowNull: false },
+    harga_per_malam: { type: DataTypes.INTEGER, allowNull: false },
+    nama_tamu: { type: DataTypes.STRING, allowNull: false },
+    wa: { type: DataTypes.STRING, allowNull: false },
+    email: { type: DataTypes.STRING, allowNull: false },
+    check_in: { type: DataTypes.DATEONLY, allowNull: false },
+    check_out: { type: DataTypes.DATEONLY, allowNull: false },
+    jumlah_tamu: { type: DataTypes.INTEGER, allowNull: false },
+    jumlah_kamar: { type: DataTypes.INTEGER, allowNull: false },
     tipe_kamar: {
-      type: String,
-      required: true,
-      enum: ['Standar', 'Deluxe', 'Family'],
+      type: DataTypes.ENUM('Standar', 'Deluxe', 'Family'),
+      allowNull: false,
     },
-    total_harga: { type: Number, required: true, min: 0 },
-    bukti_bayar: { type: String, default: '' },
-    catatan: { type: String, default: '' },
+    total_harga: { type: DataTypes.INTEGER, allowNull: false },
+    bukti_bayar: { type: DataTypes.STRING, allowNull: false, defaultValue: '' },
+    catatan: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
     status: {
-      type: String,
-      enum: ['menunggu_verifikasi', 'dikonfirmasi', 'ditolak'],
-      default: 'menunggu_verifikasi',
+      type: DataTypes.ENUM('menunggu_verifikasi', 'dikonfirmasi', 'ditolak'),
+      allowNull: false,
+      defaultValue: 'menunggu_verifikasi',
     },
   },
-  { timestamps: true }
+  {
+    tableName: 'bookings',
+    timestamps: true,
+  }
 );
 
-module.exports = mongoose.model('Booking', bookingSchema);
+Penginapan.hasMany(Booking, { foreignKey: 'penginapan_id', as: 'bookings' });
+Booking.belongsTo(Penginapan, { foreignKey: 'penginapan_id', as: 'penginapan' });
+
+module.exports = Booking;

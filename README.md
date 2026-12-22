@@ -1,6 +1,6 @@
 # StayKu - Booking Penginapan
 
-Aplikasi web booking penginapan full-stack (Node.js + Express + EJS + MongoDB).
+Aplikasi web booking penginapan full-stack (Node.js + Express + EJS + PostgreSQL).
 
 ## Fitur
 
@@ -23,7 +23,7 @@ Aplikasi web booking penginapan full-stack (Node.js + Express + EJS + MongoDB).
 
 - Backend: Node.js, Express.js
 - Frontend: EJS + Tailwind CSS (CDN)
-- Database: MongoDB + Mongoose
+- Database: PostgreSQL (Neon) + Sequelize
 - Upload: Multer (lokal ke `public/uploads/`)
 - Session: express-session
 
@@ -34,7 +34,7 @@ Aplikasi web booking penginapan full-stack (Node.js + Express + EJS + MongoDB).
 ├── app.js                  # Konfigurasi Express
 ├── server.js               # Entry point
 ├── config/
-│   └── db.js               # Koneksi MongoDB
+│   └── db.js               # Koneksi PostgreSQL (Sequelize)
 ├── controllers/
 │   ├── publicController.js
 │   └── adminController.js
@@ -65,7 +65,7 @@ Aplikasi web booking penginapan full-stack (Node.js + Express + EJS + MongoDB).
 
 ### 1. Prasyarat
 - Node.js 18+ (disarankan 20+)
-- MongoDB berjalan secara lokal (atau gunakan MongoDB Atlas)
+- Database PostgreSQL (mis. Neon)
 
 ### 2. Install dependency
 ```bash
@@ -73,10 +73,10 @@ npm install
 ```
 
 ### 3. Konfigurasi environment
-Edit file `.env` jika perlu:
+Edit file `.env`:
 ```env
 PORT=3000
-MONGO_URI=mongodb://127.0.0.1:27017/stayku
+DATABASE_URL=postgresql://user:password@host:5432/dbname?sslmode=require
 SESSION_SECRET=stayku-secret-ganti-di-production
 ```
 
@@ -90,6 +90,8 @@ npm run seed
 npm start
 ```
 Buka: http://localhost:3000
+
+> Catatan: saat start, aplikasi akan menjalankan `sequelize.sync()` untuk membuat tabel otomatis jika belum ada.
 
 ## Akun Admin
 

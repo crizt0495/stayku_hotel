@@ -1,6 +1,9 @@
 require('dotenv').config();
 const app = require('./app');
-const connectDB = require('./config/db');
+const { connectDB } = require('./config/db');
+// Ensure models are loaded so associations/sync includes them
+require('./models/Penginapan');
+require('./models/Booking');
 
 const PORT = process.env.PORT || 3000;
 

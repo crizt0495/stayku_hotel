@@ -1,3 +1,4 @@
+const { Op } = require('sequelize');
 const Penginapan = require('../models/Penginapan');
 const Booking = require('../models/Booking');
 
@@ -31,10 +32,10 @@ async function generateNomorBooking() {
   const dateStr = `${y}${m}${d}`;
   const prefix = `STAY-${dateStr}-`;
 
-  // find latest booking number for today
-  const last = await Booking.findOne({ nomor_booking: { $regex: `^${prefix}` } })
-    .sort({ nomor_booking: -1 })
-    .lean();
+  const last = await Booking.findOne({
+    where: { nomor_booking: { [Op.like]: `${prefix}%` } },
+    order: [['nomor_booking', 'DESC']],
+  });
 
   let seq = 1;
   if (last && last.nomor_booking) {
@@ -48,15 +49,15 @@ async function generateNomorBooking() {
 exports.home = async (req, res, next) => {
   try {
     const q = (req.query.q || '').trim();
-    const filter = q
+    const where = q
       ? {
-          $or: [
-            { nama: { $regex: q, $options: 'i' } },
-            { lokasi: { $regex: q, $options: 'i' } },
+          [Op.or]: [
+            { nama: { [Op.iLike]: `%${q}%` } },
+            { lokasi: { [Op.iLike]: `%${q}%` } },
           ],
         }
       : {};
-    const penginapan = await Penginapan.find(filter).sort({ createdAt: -1 }).lean();
+    const penginapan = await Penginapan.findAll({ where, order: [['createdAt', 'DESC']], raw: true });
     res.render('home', { title: 'StayKu - Booking Penginapan', penginapan, q });
   } catch (err) {
     next(err);
@@ -65,23 +66,19 @@ exports.home = async (req, res, next) => {
 
 exports.detail = async (req, res, next) => {
   try {
-    const penginapan = await Penginapan.findById(req.params.id).lean();
+    const penginapan = await Penginapan.findByPk(req.params.id, { raw: true });
     if (!penginapan) {
       return res.status(404).render('404', { title: 'Penginapan Tidak Ditemukan' });
     }
     res.render('detail', { title: penginapan.nama + ' - StayKu', penginapan });
   } catch (err) {
-    // invalid ObjectId etc
-    if (err.name === 'CastError') {
-      return res.status(404).render('404', { title: 'Penginapan Tidak Ditemukan' });
-    }
     next(err);
   }
 };
 
 exports.bookingForm = async (req, res, next) => {
   try {
-    const penginapan = await Penginapan.findById(req.params.id).lean();
+    const penginapan = await Penginapan.findByPk(req.params.id, { raw: true });
     if (!penginapan) {
       return res.status(404).render('404', { title: 'Penginapan Tidak Ditemukan' });
     }
@@ -92,16 +89,13 @@ exports.bookingForm = async (req, res, next) => {
       form: {},
     });
   } catch (err) {
-    if (err.name === 'CastError') {
-      return res.status(404).render('404', { title: 'Penginapan Tidak Ditemukan' });
-    }
     next(err);
   }
 };
 
 exports.bookingSubmit = async (req, res, next) => {
   try {
-    const penginapan = await Penginapan.findById(req.params.id);
+    const penginapan = await Penginapan.findByPk(req.params.id);
     if (!penginapan) {
       return res.status(404).render('404', { title: 'Penginapan Tidak Ditemukan' });
     }
@@ -171,7 +165,7 @@ exports.bookingSubmit = async (req, res, next) => {
     if (errors.length > 0) {
       return res.status(400).render('booking', {
         title: 'Booking - ' + penginapan.nama,
-        penginapan: penginapan.toObject(),
+        penginapan: penginapan.toJSON(),
         errors,
         form,
       });
@@ -182,14 +176,14 @@ exports.bookingSubmit = async (req, res, next) => {
 
     const booking = await Booking.create({
       nomor_booking,
-      penginapan: penginapan._id,
+      penginapan_id: penginapan.id,
       nama_penginapan: penginapan.nama,
       harga_per_malam: penginapan.harga_per_malam,
       nama_tamu: nama_tamu.trim(),
       wa: wa.trim(),
       email: email.trim().toLowerCase(),
-      check_in: inDate,
-      check_out: outDate,
+      check_in,
+      check_out,
       jumlah_tamu: jt,
       jumlah_kamar: jk,
       tipe_kamar,
@@ -206,16 +200,18 @@ exports.bookingSubmit = async (req, res, next) => {
 
 exports.pembayaranPage = async (req, res, next) => {
   try {
-    const booking = await Booking.findOne({ nomor_booking: req.params.nomor_booking })
-      .populate('penginapan')
-      .lean();
+    const booking = await Booking.findOne({
+      where: { nomor_booking: req.params.nomor_booking },
+      include: [{ model: Penginapan, as: 'penginapan' }],
+    });
     if (!booking) {
       return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
     }
-    const deadline = new Date(new Date(booking.createdAt).getTime() + 24 * 60 * 60 * 1000);
+    const b = booking.toJSON();
+    const deadline = new Date(new Date(b.createdAt).getTime() + 24 * 60 * 60 * 1000);
     res.render('pembayaran', {
-      title: 'Pembayaran - ' + booking.nomor_booking,
-      booking,
+      title: 'Pembayaran - ' + b.nomor_booking,
+      booking: b,
       deadline,
       error: null,
       success: req.query.uploaded === '1',
@@ -227,15 +223,16 @@ exports.pembayaranPage = async (req, res, next) => {
 
 exports.uploadBukti = async (req, res, next) => {
   try {
-    const booking = await Booking.findOne({ nomor_booking: req.params.nomor_booking });
+    const booking = await Booking.findOne({ where: { nomor_booking: req.params.nomor_booking } });
     if (!booking) {
       return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
     }
     if (!req.file) {
-      const deadline = new Date(new Date(booking.createdAt).getTime() + 24 * 60 * 60 * 1000);
+      const b = booking.toJSON();
+      const deadline = new Date(new Date(b.createdAt).getTime() + 24 * 60 * 60 * 1000);
       return res.status(400).render('pembayaran', {
-        title: 'Pembayaran - ' + booking.nomor_booking,
-        booking: booking.toObject(),
+        title: 'Pembayaran - ' + b.nomor_booking,
+        booking: b,
         deadline,
         error: 'Silakan pilih file bukti bayar (JPG, PNG, atau PDF, maks 5MB).',
         success: false,
@@ -276,7 +273,7 @@ exports.cekBookingSubmit = async (req, res, next) => {
       });
     }
 
-    const booking = await Booking.findOne({ nomor_booking, wa }).lean();
+    const booking = await Booking.findOne({ where: { nomor_booking, wa }, raw: true });
     if (!booking) {
       return res.status(404).render('cek-booking', {
         title: 'Cek Status Booking - StayKu',

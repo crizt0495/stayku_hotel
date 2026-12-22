@@ -56,7 +56,7 @@
                       </div>
                       <div>
                         <p class="font-semibold text-slate-800"><%= item.nama %></p>
-                        <p class="text-xs text-slate-400 mt-0.5">ID: <%= item._id %></p>
+                        <p class="text-xs text-slate-400 mt-0.5">ID: <%= item.id %></p>
                       </div>
                     </div>
                   </td>
@@ -71,8 +71,8 @@
                   </td>
                   <td class="px-5 py-4">
                     <div class="flex items-center gap-2">
-                      <a href="/admin/penginapan/<%= item._id %>/edit" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium transition">Edit</a>
-                      <form action="/admin/penginapan/<%= item._id %>/hapus" method="POST" onsubmit="return confirm('Hapus penginapan \"<%= item.nama.replace(/\"/g, '&quot;') %>\"? Tindakan ini tidak bisa dibatalkan.');" class="inline">
+                      <a href="/admin/penginapan/<%= item.id %>/edit" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium transition">Edit</a>
+                      <form action="/admin/penginapan/<%= item.id %>/hapus" method="POST" onsubmit="return confirm('Hapus penginapan \"<%= item.nama.replace(/\"/g, '&quot;') %>\"? Tindakan ini tidak bisa dibatalkan.');" class="inline">
                         <button type="submit" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium transition">Hapus</button>
                       </form>
                     </div>

@@ -1,3 +1,4 @@
+const { Op, fn, col } = require('sequelize');
 const Penginapan = require('../models/Penginapan');
 const Booking = require('../models/Booking');
 const fs = require('fs');
@@ -35,18 +36,18 @@ exports.logout = (req, res) => {
 
 exports.dashboard = async (req, res, next) => {
   try {
-    const totalBooking = await Booking.countDocuments();
-    const menungguVerifikasi = await Booking.countDocuments({ status: 'menunggu_verifikasi' });
-    const dikonfirmasi = await Booking.countDocuments({ status: 'dikonfirmasi' });
-    const ditolak = await Booking.countDocuments({ status: 'ditolak' });
+    const totalBooking = await Booking.count();
+    const menungguVerifikasi = await Booking.count({ where: { status: 'menunggu_verifikasi' } });
+    const dikonfirmasi = await Booking.count({ where: { status: 'dikonfirmasi' } });
+    const ditolak = await Booking.count({ where: { status: 'ditolak' } });
 
-    const pendapatanAgg = await Booking.aggregate([
-      { $match: { status: 'dikonfirmasi' } },
-      { $group: { _id: null, total: { $sum: '$total_harga' } } },
-    ]);
-    const totalPendapatan = pendapatanAgg[0] ? pendapatanAgg[0].total : 0;
+    const totalPendapatan = (await Booking.sum('total_harga', { where: { status: 'dikonfirmasi' } })) || 0;
 
-    const recentBookings = await Booking.find().sort({ createdAt: -1 }).limit(5).lean();
+    const recentBookings = await Booking.findAll({
+      order: [['createdAt', 'DESC']],
+      limit: 5,
+      raw: true,
+    });
 
     res.render('admin/dashboard', {
       title: 'Dashboard Admin - StayKu',
@@ -63,17 +64,17 @@ exports.bookingList = async (req, res, next) => {
   try {
     const status = (req.query.status || '').trim();
     const q = (req.query.q || '').trim();
-    const filter = {};
+    const where = {};
     if (status && ['menunggu_verifikasi', 'dikonfirmasi', 'ditolak'].includes(status)) {
-      filter.status = status;
+      where.status = status;
     }
     if (q) {
-      filter.$or = [
-        { nomor_booking: { $regex: q, $options: 'i' } },
-        { nama_tamu: { $regex: q, $options: 'i' } },
+      where[Op.or] = [
+        { nomor_booking: { [Op.iLike]: `%${q}%` } },
+        { nama_tamu: { [Op.iLike]: `%${q}%` } },
       ];
     }
-    const bookings = await Booking.find(filter).sort({ createdAt: -1 }).lean();
+    const bookings = await Booking.findAll({ where, order: [['createdAt', 'DESC']], raw: true });
     res.render('admin/bookings', {
       title: 'Daftar Booking - Admin StayKu',
       bookings,
@@ -88,20 +89,19 @@ exports.bookingList = async (req, res, next) => {
 
 exports.bookingDetail = async (req, res, next) => {
   try {
-    const booking = await Booking.findById(req.params.id).populate('penginapan').lean();
+    const booking = await Booking.findByPk(req.params.id, {
+      include: [{ model: Penginapan, as: 'penginapan' }],
+    });
     if (!booking) {
       return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
     }
     res.render('admin/booking-detail', {
       title: 'Detail Booking ' + booking.nomor_booking,
-      booking,
+      booking: booking.toJSON(),
       formatCurrency,
       message: req.query.msg || null,
     });
   } catch (err) {
-    if (err.name === 'CastError') {
-      return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
-    }
     next(err);
   }
 };
@@ -109,7 +109,7 @@ exports.bookingDetail = async (req, res, next) => {
 exports.bookingVerifikasi = async (req, res, next) => {
   try {
     const { aksi } = req.body; // 'konfirmasi' or 'tolak'
-    const booking = await Booking.findById(req.params.id);
+    const booking = await Booking.findByPk(req.params.id);
     if (!booking) {
       return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
     }
@@ -128,7 +128,7 @@ exports.bookingVerifikasi = async (req, res, next) => {
 
     await booking.save();
     const msg = aksi === 'konfirmasi' ? 'Booking berhasil dikonfirmasi.' : 'Booking ditolak.';
-    res.redirect('/admin/booking/' + booking._id + '?msg=' + encodeURIComponent(msg));
+    res.redirect('/admin/booking/' + booking.id + '?msg=' + encodeURIComponent(msg));
   } catch (err) {
     next(err);
   }
@@ -138,7 +138,7 @@ exports.bookingVerifikasi = async (req, res, next) => {
 
 exports.penginapanList = async (req, res, next) => {
   try {
-    const penginapan = await Penginapan.find().sort({ createdAt: -1 }).lean();
+    const penginapan = await Penginapan.findAll({ order: [['createdAt', 'DESC']], raw: true });
     res.render('admin/penginapan', {
       title: 'Kelola Penginapan - Admin StayKu',
       penginapan,
@@ -154,7 +154,7 @@ exports.penginapanForm = async (req, res, next) => {
   try {
     let item = null;
     if (req.params.id) {
-      item = await Penginapan.findById(req.params.id).lean();
+      item = await Penginapan.findByPk(req.params.id, { raw: true });
       if (!item) return res.status(404).render('404', { title: 'Penginapan Tidak Ditemukan' });
     }
     res.render('admin/penginapan-form', {
@@ -164,7 +164,6 @@ exports.penginapanForm = async (req, res, next) => {
       form: item || {},
     });
   } catch (err) {
-    if (err.name === 'CastError') return res.status(404).render('404', { title: 'Penginapan Tidak Ditemukan' });
     next(err);
   }
 };
@@ -193,7 +192,6 @@ exports.penginapanCreate = async (req, res, next) => {
     if (!req.file) errors.push('Foto penginapan wajib diupload.');
 
     if (errors.length > 0) {
-      // cleanup uploaded file if any
       if (req.file) {
         const p = path.join(__dirname, '..', 'public', 'uploads', 'penginapan', req.file.filename);
         if (fs.existsSync(p)) fs.unlinkSync(p);
@@ -223,7 +221,7 @@ exports.penginapanCreate = async (req, res, next) => {
 
 exports.penginapanUpdate = async (req, res, next) => {
   try {
-    const item = await Penginapan.findById(req.params.id);
+    const item = await Penginapan.findByPk(req.params.id);
     if (!item) return res.status(404).render('404', { title: 'Penginapan Tidak Ditemukan' });
 
     const { nama, lokasi, harga_per_malam, fasilitas, deskripsi } = req.body;
@@ -244,7 +242,7 @@ exports.penginapanUpdate = async (req, res, next) => {
       }
       return res.status(400).render('admin/penginapan-form', {
         title: 'Edit Penginapan - Admin StayKu',
-        item: { ...item.toObject(), ...form },
+        item: { ...item.toJSON(), ...form },
         errors,
         form,
       });
@@ -276,12 +274,10 @@ exports.penginapanUpdate = async (req, res, next) => {
 
 exports.penginapanDelete = async (req, res, next) => {
   try {
-    const item = await Penginapan.findById(req.params.id);
+    const item = await Penginapan.findByPk(req.params.id);
     if (!item) return res.status(404).render('404', { title: 'Penginapan Tidak Ditemukan' });
 
-    // prevent delete if there are bookings? We'll allow but keep booking snapshot safe.
-    // Optional: block if has bookings
-    const bookingCount = await Booking.countDocuments({ penginapan: item._id });
+    const bookingCount = await Booking.count({ where: { penginapan_id: item.id } });
     if (bookingCount > 0) {
       return res.redirect('/admin/penginapan?msg=' + encodeURIComponent('Tidak bisa dihapus: penginapan ini masih memiliki data booking.'));
     }
@@ -292,7 +288,7 @@ exports.penginapanDelete = async (req, res, next) => {
         try { fs.unlinkSync(oldPath); } catch (e) { /* ignore */ }
       }
     }
-    await item.deleteOne();
+    await item.destroy();
     res.redirect('/admin/penginapan?msg=' + encodeURIComponent('Penginapan berhasil dihapus.'));
   } catch (err) {
     next(err);

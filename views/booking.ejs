@@ -7,7 +7,7 @@
       <nav class="flex items-center gap-2 text-sm text-slate-500">
         <a href="/" class="hover:text-navy-800 transition">Beranda</a>
         <span class="text-slate-300">/</span>
-        <a href="/penginapan/<%= penginapan._id %>" class="hover:text-navy-800 transition truncate"><%= penginapan.nama %></a>
+        <a href="/penginapan/<%= penginapan.id %>" class="hover:text-navy-800 transition truncate"><%= penginapan.nama %></a>
         <span class="text-slate-300">/</span>
         <span class="text-slate-700 font-medium">Form Booking</span>
       </nav>
@@ -39,7 +39,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
       <!-- Form -->
       <div class="lg:col-span-2">
-        <form action="/booking/<%= penginapan._id %>" method="POST" class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 space-y-6" id="bookingForm">
+        <form action="/booking/<%= penginapan.id %>" method="POST" class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 space-y-6" id="bookingForm">
           <div>
             <h2 class="font-bold text-navy-900 text-lg">Data Tamu</h2>
             <p class="text-sm text-slate-500 mt-0.5">Informasi ini akan digunakan untuk konfirmasi booking.</p>
@@ -106,7 +106,7 @@
               Lanjut ke Pembayaran
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
             </button>
-            <a href="/penginapan/<%= penginapan._id %>" class="inline-flex items-center justify-center px-6 py-3.5 rounded-xl border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition">Kembali</a>
+            <a href="/penginapan/<%= penginapan.id %>" class="inline-flex items-center justify-center px-6 py-3.5 rounded-xl border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition">Kembali</a>
           </div>
         </form>
       </div>

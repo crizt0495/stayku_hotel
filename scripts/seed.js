@@ -1,10 +1,10 @@
 /**
  * Seed data penginapan contoh.
  * Jalankan: npm run seed
- * Membutuhkan MongoDB yang sudah berjalan dan MONGO_URI di .env
+ * Membutuhkan DATABASE_URL di .env (PostgreSQL/Neon)
  */
 require('dotenv').config();
-const mongoose = require('mongoose');
+const { sequelize, connectDB } = require('../config/db');
 const Penginapan = require('../models/Penginapan');
 
 const data = [
@@ -65,25 +65,19 @@ const data = [
 ];
 
 async function run() {
-  const uri = process.env.MONGO_URI;
-  if (!uri) {
-    console.error('MONGO_URI belum diatur di .env');
-    process.exit(1);
-  }
-  await mongoose.connect(uri);
-  console.log('MongoDB terhubung');
+  await connectDB();
 
-  const count = await Penginapan.countDocuments();
+  const count = await Penginapan.count();
   if (count > 0) {
     console.log(`Database sudah berisi ${count} penginapan. Seed dibatalkan agar tidak duplikat.`);
-    console.log('Jika ingin reset, hapus koleksi penginapans terlebih dahulu.');
-    await mongoose.disconnect();
+    console.log('Jika ingin reset, kosongkan tabel penginapans terlebih dahulu.');
+    await sequelize.close();
     return;
   }
 
-  await Penginapan.insertMany(data);
+  await Penginapan.bulkCreate(data);
   console.log(`Berhasil menambahkan ${data.length} penginapan contoh.`);
-  await mongoose.disconnect();
+  await sequelize.close();
 }
 
 run().catch((err) => {
