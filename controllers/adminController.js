@@ -48,6 +48,8 @@ exports.dashboard = async (req, res, next) => {
     const ditolak = await Booking.count({ where: { status: 'ditolak' } });
 
     const totalPendapatan = (await Booking.sum('total_harga', { where: { status: 'dikonfirmasi' } })) || 0;
+    const totalSisaDp = (await Booking.sum('sisa_bayar', { where: { jenis_pembayaran: 'dp' } })) || 0;
+    const countDp = await Booking.count({ where: { jenis_pembayaran: 'dp', sisa_bayar: { [Op.gt]: 0 } } });
 
     const recentBookings = await Booking.findAll({
       order: [['createdAt', 'DESC']],
@@ -57,7 +59,7 @@ exports.dashboard = async (req, res, next) => {
 
     res.render('admin/dashboard', {
       title: 'Dashboard Admin - StayKu',
-      stats: { totalBooking, menungguVerifikasi, dikonfirmasi, ditolak, totalPendapatan },
+      stats: { totalBooking, menungguVerifikasi, dikonfirmasi, ditolak, totalPendapatan, totalSisaDp, countDp },
       recentBookings,
       formatCurrency,
     });
@@ -267,6 +269,20 @@ exports.bookingEdit = async (req, res, next) => {
     await booking.save();
 
     res.redirect(303, '/admin/booking/' + booking.id + '?msg=' + encodeURIComponent('Data pelanggan berhasil diperbarui.'));
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.bookingLunasi = async (req, res, next) => {
+  try {
+    const booking = await Booking.findByPk(req.params.id);
+    if (!booking) return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
+    booking.jenis_pembayaran = 'lunas';
+    booking.jumlah_dp = booking.total_harga;
+    booking.sisa_bayar = 0;
+    await booking.save();
+    res.redirect(303, '/admin/booking/' + booking.id + '?msg=' + encodeURIComponent('Pembayaran ditandai lunas.'));
   } catch (err) {
     next(err);
   }

@@ -17,7 +17,7 @@
       <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4v16m8-8H4"/></svg>
       Input Pelanggan
     </a>
-    <a href="/admin/booking" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition <%= currentPath.startsWith('/admin/booking') ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white' %>">
+    <a href="/admin/booking" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition <%= (currentPath.startsWith('/admin/booking') && currentPath !== '/admin/booking/tambah') ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white' %>">
       <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
       Daftar Booking
     </a>

@@ -22,6 +22,7 @@ router.get('/booking/:id', isAdmin, adminController.bookingDetail);
 router.get('/booking/:id/edit', isAdmin, adminController.bookingEditForm);
 router.post('/booking/:id/edit', isAdmin, uploadBukti.single('bukti_bayar'), adminController.bookingEdit);
 router.post('/booking/:id/verifikasi', isAdmin, adminController.bookingVerifikasi);
+router.post('/booking/:id/lunasi', isAdmin, adminController.bookingLunasi);
 router.post('/booking/:id/hapus', isAdmin, adminController.bookingDelete);
 
 // CRUD Penginapan
