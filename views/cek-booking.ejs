@@ -90,7 +90,7 @@
           <% if (status === 'menunggu_verifikasi' && !hasBukti) { %>
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-amber-50 border border-amber-200 rounded-xl p-4">
               <p class="text-sm text-amber-800">Status <span class="font-semibold">menunggu verifikasi</span>. Anda belum mengupload bukti pembayaran.</p>
-              <a href="/pembayaran/<%= result.nomor_booking %>" class="inline-flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-medium px-4 py-2.5 rounded-lg text-sm transition">Upload Bukti Bayar</a>
+              <a href="/pembayaran/<%= result.nomor_booking %>" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-medium px-4 py-2.5 rounded-lg text-sm transition">Upload Bukti Bayar</a>
             </div>
           <% } else if (status === 'menunggu_verifikasi' && hasBukti) { %>
             <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">

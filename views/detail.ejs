@@ -110,7 +110,7 @@
 
       <!-- Sidebar booking card -->
       <div class="lg:col-span-1">
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm sticky top-24">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm lg:sticky lg:top-24">
           <p class="text-sm text-slate-500 mb-1">Harga per malam</p>
           <p class="text-3xl font-extrabold text-navy-900">
             Rp <%= Number(penginapan.harga_per_malam).toLocaleString('id-ID') %>
@@ -142,6 +142,20 @@
       </div>
     </div>
   </div>
+
+  <!-- Mobile sticky booking bar -->
+  <div class="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-40 px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <div class="min-w-0">
+        <p class="text-[11px] text-slate-500 leading-none mb-1">Harga per malam</p>
+        <p class="font-extrabold text-navy-900 text-lg leading-tight truncate">Rp <%= Number(penginapan.harga_per_malam).toLocaleString('id-ID') %><span class="text-xs font-medium text-slate-500">/malam</span></p>
+      </div>
+      <a href="/booking/<%= penginapan.id %>" class="inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-navy-800 text-white font-semibold px-5 py-3 rounded-xl transition flex-shrink-0">
+        Pesan Sekarang
+      </a>
+    </div>
+  </div>
+  <div class="lg:hidden h-24"></div>
 </main>
 
 <%- include('partials/footer') %>
