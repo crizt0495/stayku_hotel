@@ -68,6 +68,31 @@ exports.dashboard = async (req, res, next) => {
   }
 };
 
+function csvEscape(value) {
+  const s = value === null || value === undefined ? '' : String(value);
+  if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+exports.bookingExportCsv = async (req, res, next) => {
+  try {
+    const bookings = await Booking.findAll({ order: [['createdAt', 'DESC']], raw: true });
+    const header = ['Nomor Booking','Nama Pelanggan','WhatsApp','Email','Penginapan','Tipe Kamar','Check-in','Check-out','Jumlah Tamu','Jumlah Kamar','Total Harga','Jenis Pembayaran','Nominal Dibayar','Sisa Bayar','Status','Catatan','Tanggal Input'];
+    const rows = bookings.map(b => [
+      b.nomor_booking, b.nama_tamu, b.wa, b.email || '', b.nama_penginapan, b.tipe_kamar,
+      b.check_in, b.check_out, b.jumlah_tamu, b.jumlah_kamar, b.total_harga,
+      b.jenis_pembayaran || 'lunas', b.jumlah_dp || 0, b.sisa_bayar || 0, b.status, b.catatan || '',
+      b.createdAt ? new Date(b.createdAt).toISOString() : ''
+    ]);
+    const csv = '\uFEFF' + [header, ...rows].map(r => r.map(csvEscape).join(',')).join('\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="data-pelanggan-stayku.csv"');
+    res.send(csv);
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.bookingList = async (req, res, next) => {
   try {
     const status = (req.query.status || '').trim();
@@ -278,11 +303,38 @@ exports.bookingLunasi = async (req, res, next) => {
   try {
     const booking = await Booking.findByPk(req.params.id);
     if (!booking) return res.status(404).render('404', { title: 'Booking Tidak Ditemukan' });
-    booking.jenis_pembayaran = 'lunas';
-    booking.jumlah_dp = booking.total_harga;
-    booking.sisa_bayar = 0;
+
+    const nominalRaw = req.body.nominal_pelunasan;
+    let nominal = booking.sisa_bayar || (booking.total_harga - (booking.jumlah_dp || 0));
+    if (nominalRaw !== undefined && String(nominalRaw).trim() !== '') {
+      const n = Number(nominalRaw);
+      if (!Number.isFinite(n) || n < 0) {
+        return res.redirect(303, '/admin/booking/' + booking.id + '?msg=' + encodeURIComponent('Nominal pelunasan tidak valid.'));
+      }
+      nominal = Math.round(n);
+    }
+
+    // Upload bukti pelunasan (opsional) - menggantikan bukti sebelumnya
+    if (req.file) {
+      const oldBukti = booking.bukti_bayar;
+      try {
+        booking.bukti_bayar = await saveFile(req.file, 'bukti');
+      } catch (uploadErr) {
+        return next(uploadErr);
+      }
+      if (oldBukti) await deleteFile(oldBukti);
+    }
+
+    const totalDibayar = Math.min((booking.jumlah_dp || 0) + nominal, booking.total_harga);
+    booking.jumlah_dp = totalDibayar;
+    booking.sisa_bayar = Math.max(booking.total_harga - totalDibayar, 0);
+    if (booking.sisa_bayar === 0) booking.jenis_pembayaran = 'lunas';
+
     await booking.save();
-    res.redirect(303, '/admin/booking/' + booking.id + '?msg=' + encodeURIComponent('Pembayaran ditandai lunas.'));
+    const msg = booking.sisa_bayar === 0
+      ? 'Pelunasan berhasil dicatat. Pembayaran sudah lunas.'
+      : 'Pembayaran tambahan berhasil dicatat. Sisa bayar diperbarui.';
+    res.redirect(303, '/admin/booking/' + booking.id + '?msg=' + encodeURIComponent(msg));
   } catch (err) {
     next(err);
   }

@@ -17,12 +17,13 @@ router.get('/dashboard', isAdmin, adminController.dashboard);
 // Input data pelanggan / booking
 router.get('/booking/tambah', isAdmin, adminController.bookingForm);
 router.post('/booking/tambah', isAdmin, uploadBukti.single('bukti_bayar'), adminController.bookingCreate);
+router.get('/booking/export.csv', isAdmin, adminController.bookingExportCsv);
 router.get('/booking', isAdmin, adminController.bookingList);
 router.get('/booking/:id', isAdmin, adminController.bookingDetail);
 router.get('/booking/:id/edit', isAdmin, adminController.bookingEditForm);
 router.post('/booking/:id/edit', isAdmin, uploadBukti.single('bukti_bayar'), adminController.bookingEdit);
 router.post('/booking/:id/verifikasi', isAdmin, adminController.bookingVerifikasi);
-router.post('/booking/:id/lunasi', isAdmin, adminController.bookingLunasi);
+router.post('/booking/:id/lunasi', isAdmin, uploadBukti.single('bukti_pelunasan'), adminController.bookingLunasi);
 router.post('/booking/:id/hapus', isAdmin, adminController.bookingDelete);
 
 // CRUD Penginapan

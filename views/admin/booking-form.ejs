@@ -60,11 +60,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="sm:col-span-2">
               <label class="block text-sm font-semibold text-slate-700 mb-1.5">Penginapan <span class="text-red-500">*</span></label>
-              <select name="penginapan_id" required
+              <select id="penginapan_id" name="penginapan_id" required
                 class="w-full text-base sm:text-sm rounded-xl border border-slate-300 px-3.5 py-2.5 focus:ring-2 focus:ring-navy-500 focus:border-navy-500 outline-none bg-white">
                 <option value="">-- Pilih Penginapan --</option>
                 <% penginapanList.forEach(function(p) { %>
-                  <option value="<%= p.id %>" <%= String(form.penginapan_id) === String(p.id) ? 'selected' : '' %>>
+                  <option value="<%= p.id %>" data-harga="<%= p.harga_per_malam %>" <%= String(form.penginapan_id) === String(p.id) ? 'selected' : '' %>>
                     <%= p.nama %> — <%= formatCurrency(p.harga_per_malam) %>/malam
                   </option>
                 <% }); %>
@@ -72,12 +72,12 @@
             </div>
             <div>
               <label class="block text-sm font-semibold text-slate-700 mb-1.5">Tanggal Check-in <span class="text-red-500">*</span></label>
-              <input type="date" name="check_in" value="<%= (form.check_in || '').toString().slice(0, 10) %>" required
+              <input type="date" id="check_in" name="check_in" value="<%= (form.check_in || '').toString().slice(0, 10) %>" required
                 class="w-full text-base sm:text-sm rounded-xl border border-slate-300 px-3.5 py-2.5 focus:ring-2 focus:ring-navy-500 focus:border-navy-500 outline-none">
             </div>
             <div>
               <label class="block text-sm font-semibold text-slate-700 mb-1.5">Tanggal Check-out <span class="text-red-500">*</span></label>
-              <input type="date" name="check_out" value="<%= (form.check_out || '').toString().slice(0, 10) %>" required
+              <input type="date" id="check_out" name="check_out" value="<%= (form.check_out || '').toString().slice(0, 10) %>" required
                 class="w-full text-base sm:text-sm rounded-xl border border-slate-300 px-3.5 py-2.5 focus:ring-2 focus:ring-navy-500 focus:border-navy-500 outline-none">
             </div>
             <div>
@@ -96,7 +96,7 @@
               </div>
               <div>
                 <label class="block text-sm font-semibold text-slate-700 mb-1.5">Jumlah Kamar</label>
-                <input type="number" name="jumlah_kamar" min="1" value="<%= form.jumlah_kamar || 1 %>" required
+                <input type="number" id="jumlah_kamar" name="jumlah_kamar" min="1" value="<%= form.jumlah_kamar || 1 %>" required
                   class="w-full text-base sm:text-sm rounded-xl border border-slate-300 px-3.5 py-2.5 focus:ring-2 focus:ring-navy-500 focus:border-navy-500 outline-none">
               </div>
             </div>
@@ -105,7 +105,7 @@
               <input type="number" id="total_harga" name="total_harga" min="0" value="<%= form.total_harga !== undefined && form.total_harga !== '' ? form.total_harga : '' %>"
                 class="w-full text-base sm:text-sm rounded-xl border border-slate-300 px-3.5 py-2.5 focus:ring-2 focus:ring-navy-500 focus:border-navy-500 outline-none"
                 placeholder="Kosongkan untuk hitung otomatis: harga_per_malam × malam × kamar">
-              <p class="text-xs text-slate-500 mt-1">Jika dikosongkan, total dihitung otomatis dari harga penginapan × jumlah malam × jumlah kamar.</p>
+              <p id="totalHint" class="text-xs text-slate-500 mt-1">Jika dikosongkan, total dihitung otomatis dari harga penginapan × jumlah malam × jumlah kamar.</p>
             </div>
 
             <div class="sm:col-span-2 border-t border-slate-100 pt-4 mt-1">
@@ -184,17 +184,43 @@
     const dpInput = document.getElementById('jumlah_dp');
     const totalInput = document.getElementById('total_harga');
     const sisaOut = document.getElementById('sisa_bayar_display');
+    const penginapan = document.getElementById('penginapan_id');
+    const checkIn = document.getElementById('check_in');
+    const checkOut = document.getElementById('check_out');
+    const jumlahKamar = document.getElementById('jumlah_kamar');
+    const totalHint = document.getElementById('totalHint');
+    let totalTouched = <%= form.total_harga ? 'true' : 'false' %>;
+
+    function calcTotal() {
+      const opt = penginapan && penginapan.options[penginapan.selectedIndex];
+      const harga = Number(opt && opt.dataset.harga || 0);
+      const ci = checkIn && checkIn.value ? new Date(checkIn.value + 'T00:00:00') : null;
+      const co = checkOut && checkOut.value ? new Date(checkOut.value + 'T00:00:00') : null;
+      const kamar = Number(jumlahKamar && jumlahKamar.value || 0);
+      if (!harga || !ci || !co || !kamar) return 0;
+      const nights = Math.round((co - ci) / (1000*60*60*24));
+      if (nights <= 0) return 0;
+      return harga * nights * kamar;
+    }
+
     function sync(){
       const isDp = jenis() === 'dp';
       dpWrap.style.display = isDp ? '' : 'none';
       dpInput.disabled = !isDp;
+      const computed = calcTotal();
+      if (totalHint) totalHint.textContent = computed > 0 ? 'Perkiraan otomatis: Rp ' + computed.toLocaleString('id-ID') + ' (akan dipakai jika total dikosongkan).' : 'Jika dikosongkan, total dihitung otomatis dari harga penginapan × jumlah malam × jumlah kamar.';
+      if (!totalTouched && !totalInput.value && computed > 0) {
+        // leave blank so server computes, but show hint
+      }
+      const baseTotal = Number(totalInput.value || computed || 0);
       if(!isDp){ sisaOut.value = 0; return; }
-      const total = Number(totalInput.value || 0);
       const dp = Number(dpInput.value || 0);
-      sisaOut.value = Math.max(total - dp, 0);
+      sisaOut.value = Math.max(baseTotal - dp, 0);
     }
+
     document.querySelectorAll('input[name="jenis_pembayaran"]').forEach(r=>r.addEventListener('change', sync));
-    [dpInput,totalInput].forEach(el=>el.addEventListener('input', sync));
+    [dpInput, totalInput, checkIn, checkOut, jumlahKamar, penginapan].forEach(el=>{ if(el) el.addEventListener('input', sync); if(el) el.addEventListener('change', sync); });
+    if (totalInput) totalInput.addEventListener('input', ()=>{ totalTouched = true; });
     sync();
   })();
 </script>
