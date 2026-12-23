@@ -44,6 +44,10 @@
     input, select, textarea, button { font-size: 16px; }
     @media (min-width: 640px) { input, select, textarea, button { font-size: inherit; } }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    .safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+    @media (max-width: 767px) {
+      .mobile-card-table { display: block; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">

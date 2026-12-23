@@ -86,7 +86,41 @@
           </div>
           <a href="/admin/booking" class="text-sm font-medium text-navy-700 hover:text-navy-900 underline underline-offset-2">Lihat semua</a>
         </div>
-        <div class="overflow-x-auto">
+        <!-- Mobile cards -->
+        <div class="md:hidden divide-y divide-slate-100">
+          <% if (recentBookings.length === 0) { %>
+            <div class="px-5 py-10 text-center text-slate-500">Belum ada booking.</div>
+          <% } %>
+          <% recentBookings.forEach(function(b) { %>
+            <a href="/admin/booking/<%= b.id %>" class="block p-4 hover:bg-slate-50 active:bg-slate-100 transition">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="font-semibold text-slate-900 truncate"><%= b.nama_tamu %></p>
+                  <p class="text-xs text-slate-500 mt-0.5 truncate"><%= b.nama_penginapan %></p>
+                </div>
+                <% if (b.status === 'dikonfirmasi') { %>
+                  <span class="inline-flex flex-shrink-0 items-center px-2 py-1 rounded-full text-[11px] font-medium bg-green-50 text-green-700 border border-green-200">Dikonfirmasi</span>
+                <% } else if (b.status === 'ditolak') { %>
+                  <span class="inline-flex flex-shrink-0 items-center px-2 py-1 rounded-full text-[11px] font-medium bg-red-50 text-red-700 border border-red-200">Ditolak</span>
+                <% } else { %>
+                  <span class="inline-flex flex-shrink-0 items-center px-2 py-1 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Menunggu Verifikasi</span>
+                <% } %>
+              </div>
+              <div class="mt-2 flex items-center justify-between gap-3 text-xs">
+                <span class="font-mono text-slate-500"><%= b.nomor_booking %></span>
+                <div class="text-right">
+                  <span class="font-semibold text-slate-800"><%= formatCurrency(b.total_harga) %></span>
+                  <% if (b.jenis_pembayaran === 'dp' && (b.sisa_bayar || 0) > 0) { %>
+                    <span class="block text-[11px] text-amber-700">Sisa <%= formatCurrency(b.sisa_bayar) %></span>
+                  <% } %>
+                </div>
+              </div>
+            </a>
+          <% }); %>
+        </div>
+
+        <!-- Desktop table -->
+        <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-sm">
             <thead class="bg-slate-50 text-slate-600">
               <tr>

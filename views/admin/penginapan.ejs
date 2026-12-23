@@ -23,7 +23,45 @@
       <% } %>
 
       <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
+        <!-- Mobile cards -->
+        <div class="md:hidden divide-y divide-slate-100">
+          <% if (penginapan.length === 0) { %>
+            <div class="px-5 py-12 text-center text-slate-500">
+              <p class="font-medium text-slate-700">Belum ada penginapan.</p>
+              <p class="text-sm mt-1">Klik "Tambah Penginapan" untuk menambahkan data.</p>
+            </div>
+          <% } %>
+          <% penginapan.forEach(function(item) { %>
+            <div class="p-4">
+              <div class="flex gap-3">
+                <div class="w-20 h-20 rounded-xl bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200">
+                  <% if (item.foto) { %>
+                    <img src="<%= item.foto %>" alt="<%= item.nama %>" class="w-full h-full object-cover">
+                  <% } else { %>
+                    <div class="w-full h-full bg-navy-900"></div>
+                  <% } %>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="font-semibold text-slate-900 leading-snug"><%= item.nama %></p>
+                  <p class="text-xs text-slate-500 mt-1"><%= item.lokasi %></p>
+                  <p class="text-sm font-bold text-navy-900 mt-2"><%= formatCurrency(item.harga_per_malam) %><span class="text-xs font-normal text-slate-500">/malam</span></p>
+                </div>
+              </div>
+              <% if (item.fasilitas && item.fasilitas.length > 0) { %>
+                <p class="text-xs text-slate-500 mt-3"><%= item.fasilitas.slice(0, 4).join(', ') %><%= item.fasilitas.length > 4 ? '...' : '' %></p>
+              <% } %>
+              <div class="mt-4 grid grid-cols-2 gap-2">
+                <a href="/admin/penginapan/<%= item.id %>/edit" class="inline-flex items-center justify-center px-3 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition">Edit</a>
+                <form action="/admin/penginapan/<%= item.id %>/hapus" method="POST" onsubmit="return confirm('Hapus penginapan ini? Tindakan tidak bisa dibatalkan.');">
+                  <button type="submit" class="w-full inline-flex items-center justify-center px-3 py-2.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-sm font-semibold transition">Hapus</button>
+                </form>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+
+        <!-- Desktop table -->
+        <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-sm">
             <thead class="bg-slate-50 text-slate-600">
               <tr>
@@ -72,7 +110,7 @@
                   <td class="px-5 py-4">
                     <div class="flex items-center gap-2">
                       <a href="/admin/penginapan/<%= item.id %>/edit" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium transition">Edit</a>
-                      <form action="/admin/penginapan/<%= item.id %>/hapus" method="POST" onsubmit="return confirm('Hapus penginapan \"<%= item.nama.replace(/\"/g, '&quot;') %>\"? Tindakan ini tidak bisa dibatalkan.');" class="inline">
+                      <form action="/admin/penginapan/<%= item.id %>/hapus" method="POST" onsubmit="return confirm('Hapus penginapan ini? Tindakan tidak bisa dibatalkan.');" class="inline">
                         <button type="submit" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium transition">Hapus</button>
                       </form>
                     </div>
