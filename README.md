@@ -6,9 +6,9 @@ Aplikasi web **khusus admin** untuk mencatat pelanggan yang sudah booking, menyi
 
 1. Buka `/` → otomatis diarahkan ke `/admin/login`
 2. Login (`admin` / `admin`)
-3. **Input Pelanggan** (`/admin/booking/tambah`): isi data pelanggan, pilih penginapan, tanggal check-in/check-out, tipe & jumlah kamar, status, total pembayaran (atau hitung otomatis), dan **upload bukti bayar** (JPG/PNG/PDF, maks 5MB)
+3. **Input Pelanggan** (`/admin/booking/tambah`): isi data pelanggan, pilih penginapan, tanggal check-in/check-out, tipe & jumlah kamar, status, total pembayaran (atau hitung otomatis), dan **upload bukti bayar** (JPG/PNG/PDF, maks 4MB)
 4. **Data Pelanggan** (`/admin/booking`): lihat/filter/cari semua data, buka detail untuk melihat bukti bayar, **Konfirmasi / Tolak**, **Edit Data**, dan **Hapus**
-5. **Penginapan** (`/admin/penginapan`): CRUD penginapan + upload foto (JPG/PNG/WebP, maks 5MB)
+5. **Penginapan** (`/admin/penginapan`): CRUD penginapan + upload foto (JPG/PNG/WebP, maks 4MB)
 
 Semua data pelanggan, bukti bayar, dan foto penginapan disimpan di PostgreSQL; akses file/upload hanya untuk admin yang sudah login.
 

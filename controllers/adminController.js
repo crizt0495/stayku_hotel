@@ -69,8 +69,10 @@ exports.dashboard = async (req, res, next) => {
 };
 
 function csvEscape(value) {
-  const s = value === null || value === undefined ? '' : String(value);
-  if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  const raw = value === null || value === undefined ? '' : String(value);
+  // Cegah CSV/formula injection saat file dibuka di spreadsheet
+  const s = /^[=+\-@\t\r]/.test(raw) ? "'" + raw : raw;
+  if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
   return s;
 }
 

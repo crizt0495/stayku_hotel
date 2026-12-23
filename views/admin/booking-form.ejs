@@ -22,7 +22,7 @@
         </div>
       <% } %>
 
-      <form action="<%= item ? '/admin/booking/' + item.id + '/edit' : '/admin/booking/tambah' %>" method="POST" enctype="multipart/form-data" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-6">
+      <form action="<%= item ? '/admin/booking/' + item.id + '/edit' : '/admin/booking/tambah' %>" method="POST" enctype="multipart/form-data" onsubmit="return validateUploadSize(this)" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-6">
         <div>
           <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-4">Data Pelanggan</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -162,7 +162,7 @@
           <% } %>
           <input type="file" name="bukti_bayar" accept=".jpg,.jpeg,.png,.pdf"
             class="block w-full text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-navy-50 file:text-navy-800 hover:file:bg-navy-100 border border-slate-300 rounded-xl p-2">
-          <p class="text-xs text-slate-500 mt-1.5">Format: JPG, PNG, PDF · Maks 5MB</p>
+          <p class="text-xs text-slate-500 mt-1.5">Format: JPG, PNG, PDF · Maks 4MB</p>
         </div>
 
         <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">

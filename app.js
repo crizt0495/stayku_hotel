@@ -101,7 +101,7 @@ app.use((err, req, res, next) => {
   if (err.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).render('error', {
       title: 'File Terlalu Besar',
-      message: 'Ukuran file maksimal 5MB.',
+      message: 'Ukuran file maksimal 4MB.',
       backUrl: req.get('Referrer') || '/',
     });
   }

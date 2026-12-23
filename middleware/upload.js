@@ -13,9 +13,13 @@ function fileFilter(allowedExts, allowedMimes) {
 
 // Buffer in memory, lalu disimpan ke PostgreSQL oleh config/fileStorage.js
 // agar upload tetap tersedia di environment serverless (Vercel).
+// Batas 4MB (di bawah batas request body Vercel ~4.5MB) agar file terlalu besar
+// ditangani aplikasi dengan pesan ramah, bukan halaman 413 dari platform.
+const MAX_UPLOAD_SIZE = 4 * 1024 * 1024;
+
 const uploadBukti = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  limits: { fileSize: MAX_UPLOAD_SIZE },
   fileFilter: fileFilter(['.jpg', '.jpeg', '.png', '.pdf'], [
     'image/jpeg',
     'image/png',
@@ -25,7 +29,7 @@ const uploadBukti = multer({
 
 const uploadFotoPenginapan = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: MAX_UPLOAD_SIZE },
   fileFilter: fileFilter(['.jpg', '.jpeg', '.png', '.webp'], [
     'image/jpeg',
     'image/png',

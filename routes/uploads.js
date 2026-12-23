@@ -13,7 +13,9 @@ router.get('/:subdir/:filename', async (req, res, next) => {
     res.set({
       'Content-Type': file.mimetype,
       'Content-Length': file.data.length,
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      // File upload bersifat privat (hanya admin) agar tidak di-cache CDN/publik
+      // dan file yang diganti/dihapus langsung tidak bisa diakses lagi.
+      'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
     });
     res.end(file.data);
